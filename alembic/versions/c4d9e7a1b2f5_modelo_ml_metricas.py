@@ -2,7 +2,8 @@
 
 Origina en: HU-SENT-010 (tarjeta del modelo activo en el panel) y ADR-007,
 punto 2 (MAE de una predicción constante como referencia). Decisión de la PO
-del 2026-11-17.
+del 2026-11-17. Se encadena después de d4b8e1f6a2c9 (deduplicación por canal, PR #35)
+para que Alembic no quede con dos cabezas.
 
 Ambas columnas admiten NULL: los modelos entrenados antes de este cambio no
 registraron esos datos y el panel los muestra como "sin dato".
@@ -15,7 +16,7 @@ from alembic import op
 
 
 revision: str = "c4d9e7a1b2f5"
-down_revision: Union[str, Sequence[str], None] = "b7e2c4a9d1f3"
+down_revision: Union[str, Sequence[str], None] = "d4b8e1f6a2c9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
