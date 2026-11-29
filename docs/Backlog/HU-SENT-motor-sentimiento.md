@@ -3,7 +3,7 @@
 **Proyecto:** HumWorld — Equipo 3
 **Origen:** PDF de especificaciones (`0 PROYECTO_FINAL_HUMWORLD 260714.pdf`), secciones 4.2.2 (Diccionario de palabras evaluables), 4.2.4 (Procesado de la información), 10.2 (Endpoints mínimos obligatorios: `/dictionary`, `/sentiment`) y 10.4 (Posible algoritmo para cálculo del humor). Algoritmo de agregación decidido y justificado en `ADR-003-eleccion-algoritmo-agregacion-sentimiento.md`, conforme a la sección 11 de las instrucciones del proyecto.
 **Estado general:** Propuesto — historias generadas a partir de los títulos ya oficializados en la hoja "Backlog" de `HumWorld_Anexo_I_Planificacion_actualizado.xlsx` (entregable P3) y de la estimación en puntos ya realizada en Planning Poker (P3, `Anexo-I-Planificacion-entregado-P3.md`, Sprint 2 = 18 puntos). Pendiente de revisión crítica del equipo antes de iniciar Sprint 2.
-**Versión del documento:** v1.20. Ver la Tabla de control de versiones al final del documento para el historial completo.
+**Versión del documento:** v1.21. Ver la Tabla de control de versiones al final del documento para el historial completo.
  
 > **Nota de grounding general:** el PDF exige un algoritmo de análisis de sentimiento "basado en diccionario, LLM u otro método justificado" (Objetivos específicos, punto 2) y ofrece un algoritmo posible (§10.4) como referencia no vinculante ("Esta es solo una posible solución. Cada equipo puede determinar otra manera"). El backlog ya oficializado por el equipo eligió un enfoque **híbrido diccionario + ML** (HU-SENT-002-v4, HU-SENT-006-v2, HU-SENT-007-v4). La parte de diccionario está documentada en `ADR-003-eleccion-algoritmo-agregacion-sentimiento.md`; la decisión original de ML está en ADR-004 y su arquitectura vigente, TF-IDF + Ridge local, en `ADR-007-modelo-ml-local-tfidf.md`.
  
@@ -686,7 +686,66 @@ Escenario: Texto sin términos del diccionario coincidentes
  
 ---
  
-## HU-SENT-006-v2 — Entrenamiento y versionado del modelo de ML (local, TF-IDF + Ridge)
+## HU-SENT-006-v3 — Entrenamiento del modelo de ML con recálculo inmediato de sus noticias
+
+**Reemplaza a:** HU-SENT-006-v2 (Deprecada). **Qué cambia:** al activarse un modelo nuevo, el sistema marca para recálculo las noticias que decide el modelo y adelanta el barrido para recalcularlas de inmediato. Además, el barrido de respaldo procesa todas las noticias pendientes en una ejecución, por lotes, en vez de un solo lote de 500 cada 30 minutos. **Por qué:** el 2026-11-29, tras reentrenar (MAE 1,33 → 1,23), las 2.260 noticias calculadas con ML conservaban el valor del modelo anterior y hubo que recalcularlas con un comando manual. Lo mismo pasó tras cargar 156 términos al diccionario: el barrido habría tardado horas. Decisión de la PO del 2026-11-29. El resto de HU-SENT-006-v2 (umbral, parámetros, versionado, evaluación) no cambia.
+
+**Tipo:** Historia de Usuario *(disparo manual por el administrador del sistema)*
+**Como** administrador del sistema,
+**quiero** que al entrenar un modelo nuevo las noticias que calcula el modelo se recalculen solas con esa versión,
+**para** que el mapa, el listado y la nube reflejen el modelo vigente sin correr comandos a mano.
+
+**Prioridad:** Media
+**Estimación relativa:** S *(orientativa, sujeta a Planning Poker)*
+**Depende de contrato de API:** Sí — `POST /api/v1/trainings` (sin cambios de contrato: `contrato-sentimiento-diccionario.openapi.yaml` v1.7.0).
+**Variante del algoritmo:** la de HU-SENT-002-v5. El diccionario decide desde el mínimo de términos; bajo el mínimo decide el modelo (Ridge sobre TF-IDF, ADR-007).
+
+**Decisiones:**
+1. **Qué se marca:** las noticias con `metodo_calculo = "ml"` y las calculadas por diccionario sin humor por falta de términos (sin términos o con `motivo_exclusion = "minimo_terminos"`), que el modelo nuevo puede completar. No se marcan las excluidas por la lista (HU-SENT-009) ni las que tienen humor por diccionario, que son los datos de entrenamiento. Igual que con el diccionario, `valor_humor` se conserva hasta el recálculo, para que los dashboards no queden vacíos.
+2. **Barrido completo:** cada ejecución del barrido repite lotes de 500 hasta vaciar la cola, con un máximo configurable de 20 lotes (10.000 noticias, `sentimiento_barrido_maximo_lotes`) para no entrar en un bucle si algo falla.
+3. **Recálculo inmediato:** `POST /trainings` exitoso adelanta el barrido para que corra ya. Con 409 no se adelanta nada.
+4. **El modelo nuevo queda activo aunque falle el marcado:** el error se informa en el log y el barrido periódico lo retoma en su turno.
+
+### Criterios de aceptación (Gherkin)
+
+Se mantienen los escenarios de HU-SENT-006-v2. Se agregan:
+
+```gherkin
+Escenario: Activar un modelo marca lo que decide el ML
+  Dado una noticia con metodo_calculo = "ml" y valor_humor 1.5, una sin términos, una bajo el mínimo y una excluida por la lista
+  Cuando se entrena y activa un modelo nuevo
+  Entonces las tres primeras quedan con metodo_calculo = NULL
+  Y la calculada con ML conserva valor_humor = 1.5 hasta el recálculo
+  Y la excluida por la lista y las 60 de entrenamiento no cambian
+
+Escenario: El entrenamiento adelanta el barrido
+  Cuando POST /api/v1/trainings responde 201
+  Entonces el barrido de humor se ejecuta de inmediato
+  Y con 409 no se adelanta
+
+Escenario: El barrido vacía la cola
+  Dado lotes pendientes de 500, 500 y 3 noticias
+  Cuando corre el barrido
+  Entonces procesa 1.003 noticias en esa ejecución
+  Y con un máximo de 3 lotes, no procesa más de 3 lotes aunque sigan quedando pendientes
+
+Escenario: Fallo al marcar
+  Dado que el marcado para recálculo falla
+  Cuando se entrena un modelo
+  Entonces el modelo nuevo queda activo igual
+```
+
+### Definition of Done
+(Bloque general DoD, sección 14.) Además de la DoD de HU-SENT-006-v2:
+- Pruebas en `src/tests/test_modelo_ml.py` (marcado, fallo del marcado, adelanto del barrido en 201 y no en 409) y en `src/tests/test_sentimiento.py` (barrido completo y máximo de lotes).
+
+**Estado de implementación (2026-11-29):** implementada en la rama `feature/lexico-y-recalculo-ml`, pendiente de revisión en el PR.
+
+---
+
+## HU-SENT-006-v2 — Entrenamiento y versionado del modelo de ML (local, TF-IDF + Ridge) (DEPRECADA)
+
+> **Estado: Deprecada (2026-11-29).** Reemplazada por **HU-SENT-006-v3**. Se conserva sin cambios para trazabilidad. Motivo: activar un modelo no recalculaba las noticias que decide el modelo.
 
 **Reemplaza a:** HU-SENT-006 (Deprecada). **Qué cambia:** el texto de cada noticia se representa con **TF-IDF calculado localmente** (`scikit-learn`) en lugar de embeddings de Google Gemini, y el vectorizador y el regresor se guardan juntos en un solo archivo. El entrenamiento ya no llama a ningún servicio externo: desaparecen las respuestas **502** (`SERVICIO_EMBEDDINGS_NO_DISPONIBLE`) y **503** (`ML_NO_CONFIGURADO`) y la variable `GEMINI_API_KEY`. **Por qué:** el 2026-11-17 el entrenamiento real con 1.467 noticias falló con HTTP 429 de Gemini (cuota gratuita agotada a cerca de un tercio del proceso), sin dejar modelo activo. Decisión de la PO del 2026-11-17; arquitectura en `ADR-007-modelo-ml-local-tfidf.md`.
 
@@ -1250,7 +1309,8 @@ Escenario: Modelo activo inutilizable
 | HU-SENT-005 | Historia de Usuario — **Deprecada**, reemplazada por HU-SENT-005-v2 | — | — | — | — |
 | HU-SENT-005-v2 | Historia de Usuario | Media | 2 (por revalidar) | `POST /api/v1/sentiment` — ver `contrato-sentimiento-diccionario.openapi.yaml` (v1.3.0) | §10.2 |
 | HU-SENT-006 | **Deprecada** (ver HU-SENT-006-v2) | Media | 5 | `POST /api/v1/trainings` — embeddings de Google Gemini + Ridge (ADR-004) | Objetivos específicos #2 (no detallado) |
-| HU-SENT-006-v2 | Historia de Usuario | Media | M (propuesta) | `POST /api/v1/trainings` (contrato v1.7.0: 201/409) — TF-IDF + Ridge local, disparo manual, umbral propuesto: 1.000 noticias (ADR-007) | Objetivos específicos #2 (no detallado) |
+| HU-SENT-006-v2 | **Deprecada** (ver HU-SENT-006-v3) | Media | M | `POST /api/v1/trainings` (contrato v1.7.0) | Objetivos específicos #2 |
+| HU-SENT-006-v3 | Historia de Usuario | Media | S (propuesta) | `POST /api/v1/trainings` (sin cambio de contrato) + recálculo inmediato de las noticias que decide el modelo; barrido por lotes hasta vaciar la cola | Objetivos específicos #2, §4.2.4 |
 | HU-SENT-007-v2 | **Deprecada** (ver HU-SENT-007-v3) | Alta | 2 | Interno (servicio compartido) — n = términos únicos; palabra completa, sin mayúsculas ni tildes (conserva ñ), sin lematización | §10.4, sección 11 instrucciones proyecto |
 | HU-SENT-007-v3 | **Deprecada** (ver HU-SENT-007-v4) | Alta | M (propuesta) | Interno — comparación por forma y lema (spaCy), detección de idioma | §4.4, §10.4 |
 | HU-SENT-007-v4 | Enabler Story | Alta | S (propuesta) | Interno + parámetro `minimo_terminos_humor` de `/config` — mínimo de términos únicos (2 por defecto) | §4.4, §10.4 |
@@ -1284,3 +1344,4 @@ Escenario: Modelo activo inutilizable
 | HU-SENT-006-v2, HU-SENT-002-v4 | v1.18 | 2026-11-28 | Sincroniza las referencias contractuales de `POST /trainings` con v1.7.0 y actualiza las referencias generales al modelo de ML local de ADR-007, sin modificar criterios ni decisiones pendientes de ratificación. |
 | HU-SENT-006-v2, HU-SENT-002-v4 | v1.19 | 2026-11-28 | Registra la ratificación de ADR-007 para el umbral mínimo, los parámetros TF-IDF/Ridge y el timeout de predicción local; mantiene como pendiente la periodicidad y el tamaño de lote del barrido. |
 | HU-SENT-002-v4 → HU-SENT-002-v5 | v1.20 | 2026-11-29 | Decisión de la PO del 2026-11-29: se resuelve la decisión pendiente de la v4 con la opción (c). El diccionario decide cuando la noticia alcanza el mínimo de términos; el modelo de ML solo completa las que no lo alcanzan; si no hay modelo o falla, quedan sin humor. Los cambios del diccionario marcan para recálculo también las noticias calculadas con ML. Migración de datos `e7f2a9c1d3b4`. En Noticias, etiqueta "ML" y explicación propia (HU-DASH-002-v3). ADR-007 v1.5. HU-SENT-002-v4 queda Deprecada. |
+| HU-SENT-006-v2 → HU-SENT-006-v3 | v1.21 | 2026-11-29 | Decisión de la PO del 2026-11-29: activar un modelo marca para recálculo las noticias calculadas con ML y las que quedaron sin humor por falta de términos, y adelanta el barrido; el barrido vacía la cola por lotes (máximo 20 × 500). HU-SENT-006-v2 queda Deprecada. 4 escenarios nuevos. Sin cambio de contrato. |

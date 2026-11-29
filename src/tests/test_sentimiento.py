@@ -405,3 +405,20 @@ def test_fallo_al_marcar_no_revierte_el_cambio_del_diccionario(db, monkeypatch):
     termino = crear_termino(db, "paz", "es", 7)
 
     assert db.get(TerminoDiccionario, termino.id) is not None
+
+
+# --- HU-SENT-006-v3: el barrido vacía la cola por lotes -----------------------
+
+def test_barrido_completo_repite_lotes_hasta_vaciar(monkeypatch):
+    from app.services import sentimiento_service
+
+    lotes = iter([500, 500, 3, 0, 99])
+    monkeypatch.setattr(sentimiento_service, "procesar_pendientes", lambda db: next(lotes))
+    assert sentimiento_service.procesar_todas_las_pendientes(None) == 1003
+
+
+def test_barrido_completo_se_detiene_en_el_maximo_de_lotes(monkeypatch):
+    from app.services import sentimiento_service
+
+    monkeypatch.setattr(sentimiento_service, "procesar_pendientes", lambda db: 5)
+    assert sentimiento_service.procesar_todas_las_pendientes(None, maximo_lotes=3) == 15

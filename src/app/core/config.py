@@ -35,7 +35,9 @@ class Settings(BaseSettings):
     # backlog, pendientes de ratificación del equipo.
     sentimiento_timeout_ml_segundos: float = 3.0  # TODO(equipo): ratificar
     sentimiento_barrido_minutos: int = 30  # TODO(equipo): ratificar
-    sentimiento_barrido_lote: int = 500  # noticias por ejecución del barrido
+    sentimiento_barrido_lote: int = 500  # noticias por lote del barrido
+    # HU-SENT-006-v3: lotes máximos por ejecución (20 × 500 = 10 000 noticias).
+    sentimiento_barrido_maximo_lotes: int = 20
     # HU-SENT-007-v4: mínimo de términos del diccionario para calcular el humor
     # de una noticia. Se edita en /config; este es el valor si no está guardado.
     # Valor PROPUESTO (decisión de la PO del 2026-11-11), pendiente de ratificación.

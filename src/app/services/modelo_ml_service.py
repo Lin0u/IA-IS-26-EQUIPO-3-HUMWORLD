@@ -44,7 +44,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.modelo_sentimiento import ModeloSentimiento
 from app.repositories.modelos_sentimiento import ModeloSentimientoRepository
-from app.services.sentimiento_service import _sin_html
+from app.services.sentimiento_service import _sin_html, invalidar_calculos_modelo
 
 logger = logging.getLogger(__name__)
 
@@ -157,6 +157,12 @@ def entrenar_modelo(
         ruta.unlink(missing_ok=True)
         raise
     invalidar_cache()
+    # HU-SENT-006-v3: el modelo nuevo recalcula lo que decide el ML. Si falla
+    # el marcado, el modelo igual queda activo (se informa en el log).
+    try:
+        invalidar_calculos_modelo(db)
+    except Exception:  # noqa: BLE001
+        logger.exception("No se pudieron marcar las noticias para recálculo tras activar %s", version)
     logger.info(
         "Modelo de humor %s entrenado con %s noticias (%s términos de vocabulario): "
         "MAE vs. diccionario = %.3f; MAE de predecir siempre la media = %.3f",

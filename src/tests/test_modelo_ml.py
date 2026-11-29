@@ -445,3 +445,66 @@ def test_predecir_con_texto_invalido_400(client, cuerpo):
     respuesta = client.post("/api/v1/trainings/active/predictions", json=cuerpo)
     assert respuesta.status_code == 400
     assert respuesta.json()["codigo"] == "DATOS_INVALIDOS"
+
+
+# --- HU-SENT-006-v3: recálculo automático al activar un modelo ---------------
+
+def test_activar_un_modelo_marca_lo_que_decide_el_ml(db, fuente):
+    _datos(db, fuente)
+    con_ml = _noticia(db, fuente, "calculada por el modelo", valor=1.5, metodo=METODO_ML)
+    sin_terminos = _noticia(db, fuente, "sin terminos")
+    bajo_minimo = _noticia(db, fuente, "bajo el minimo")
+    bajo_minimo.motivo_exclusion = "minimo_terminos"
+    excluida = _noticia(db, fuente, "horoscopo de hoy")
+    excluida.motivo_exclusion = "palabra_exclusion"
+    db.commit()
+
+    entrenar_modelo(db, ahora=AHORA)
+
+    for noticia in (con_ml, sin_terminos, bajo_minimo, excluida):
+        db.refresh(noticia)
+    assert (con_ml.metodo_calculo, con_ml.valor_humor) == (None, 1.5)  # conserva el valor hasta recalcular
+    assert sin_terminos.metodo_calculo is None
+    assert bajo_minimo.metodo_calculo is None
+    assert excluida.metodo_calculo == METODO_DICCIONARIO
+    con_humor = db.execute(
+        select(Noticia).where(Noticia.metodo_calculo == METODO_DICCIONARIO, Noticia.valor_humor.is_not(None))
+    ).scalars().all()
+    assert len(con_humor) == 60  # las de entrenamiento no se tocan
+
+
+def test_si_falla_el_marcado_el_modelo_igual_queda_activo(db, fuente, monkeypatch):
+    _datos(db, fuente)
+
+    def falla(_db):
+        raise RuntimeError("sin conexión")
+
+    monkeypatch.setattr(modelo_ml_service, "invalidar_calculos_modelo", falla)
+    modelo = entrenar_modelo(db, ahora=AHORA)
+    assert modelo.activo is True
+
+
+def test_post_trainings_adelanta_el_barrido(client, db, fuente, monkeypatch):
+    from app.routers import trainings
+
+    llamadas = []
+    monkeypatch.setattr(trainings, "adelantar_barrido_humor", lambda: llamadas.append(True))
+    _datos(db, fuente)
+
+    assert client.post("/api/v1/trainings").status_code == 201
+    assert llamadas == [True]
+
+
+def test_409_no_adelanta_el_barrido(client, db, fuente, monkeypatch):
+    from app.routers import trainings
+
+    llamadas = []
+    monkeypatch.setattr(trainings, "adelantar_barrido_humor", lambda: llamadas.append(True))
+    assert client.post("/api/v1/trainings").status_code == 409
+    assert llamadas == []
+
+
+def test_adelantar_barrido_sin_scheduler_no_hace_nada():
+    from app.jobs.scheduler import adelantar_barrido_humor
+
+    adelantar_barrido_humor()  # sin scheduler en marcha no lanza errores
