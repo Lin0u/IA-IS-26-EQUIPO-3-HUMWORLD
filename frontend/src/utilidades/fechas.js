@@ -3,7 +3,9 @@
 // corrida; se agrega para mostrarlas en la hora del usuario.
 export function fechaUtc(valor) {
   if (!valor) return null
-  const conZona = /(?:z|[+-]\d{2}:?\d{2})$/i.test(valor) ? valor : `${valor}Z`
+  // Sin alternancias en la expresión regular (SonarCloud: precedencia de operadores).
+  const tieneZona = valor.toUpperCase().endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(valor)
+  const conZona = tieneZona ? valor : `${valor}Z`
   return new Date(conZona)
 }
 
