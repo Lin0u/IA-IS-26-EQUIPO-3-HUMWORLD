@@ -126,7 +126,7 @@ describe('ListadoNoticias', () => {
     expect(screen.queryByRole('list', { name: 'Palabras que explican el humor' })).not.toBeInTheDocument()
   })
 
-  it('aclara cuando el humor lo calculó el modelo de ML', async () => {
+  it('aclara cuando el humor lo completó el modelo de ML, con la palabra como referencia', async () => {
     obtenerNoticia.mockResolvedValue({
       ...noticia(1, -4.5),
       metodo_calculo: 'ml',
@@ -134,8 +134,20 @@ describe('ListadoNoticias', () => {
     })
     render(<ListadoNoticias />)
     await userEvent.click(await screen.findByRole('button', { name: '¿Por qué -4.5?' }))
-    expect(await screen.findByText('Cálculo con el modelo de ML')).toBeInTheDocument()
+    expect(await screen.findByText('Calculado por el modelo de ML')).toBeInTheDocument()
+    expect(screen.getByText(/menos palabras de las necesarias/)).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Palabras de referencia' })).toHaveTextContent('war -4')
     expect(screen.queryByText(/^Promedio:/)).not.toBeInTheDocument()
+  })
+
+  it('explica una noticia del modelo sin ninguna palabra del diccionario', async () => {
+    obtenerNoticia.mockResolvedValue({ ...noticia(1, -1.2), metodo_calculo: 'ml', terminos: [] })
+    render(<ListadoNoticias />)
+    await userEvent.click(await screen.findByRole('button', { name: '¿Por qué -4.5?' }))
+    expect(await screen.findByText('Calculado por el modelo de ML')).toBeInTheDocument()
+    expect(screen.getByText(/no encontró palabras en esta noticia/)).toBeInTheDocument()
+    expect(screen.queryByText('No se encontraron palabras del diccionario en esta noticia.')).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Escala de humor de -10 a +10. Esta noticia: -1.2' })).toBeInTheDocument()
   })
 
   it('avisa si la noticia no tiene palabras del diccionario o si falla la carga', async () => {
@@ -146,6 +158,18 @@ describe('ListadoNoticias', () => {
     expect(await screen.findByText('No se encontraron palabras del diccionario en esta noticia.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '¿Por qué +2.0?' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo cargar la explicación.')
+  })
+
+  it('marca con "ML" solo las noticias que completó el modelo', async () => {
+    obtenerNoticias.mockResolvedValue({
+      items: [noticia(1, -4.5, { metodo_calculo: 'ml' }), noticia(2, 2, { metodo_calculo: 'diccionario' })],
+      pagina: 1,
+      tamanio_pagina: 10,
+      total: 2,
+    })
+    render(<ListadoNoticias />)
+    await screen.findByText('Noticia 1')
+    expect(screen.getAllByTitle('Humor calculado por el modelo de ML')).toHaveLength(1)
   })
 
   it('muestra el error de la API', async () => {

@@ -202,9 +202,10 @@ instrucciones del proyecto; ADR-002):
   (`circuit_breaker_espera_minutos`, propuesto en **60 min**; ADR-002 admite como
   alternativa medir la espera en N ejecuciones del cron). La captura manual
   (HU-RSS-008) fuerza el intento de prueba aunque la espera siga vigente.
-- **Cálculo con ML:** sin servicio externo desde ADR-007. Se conserva un
-  timeout sobre la predicción local y el fallback automático al método de
-  diccionario si el modelo falla. El purgado y las agregaciones operan solo
+- **Cálculo con ML:** sin servicio externo desde ADR-007. Desde
+  HU-SENT-002-v5 el modelo solo calcula las noticias que no alcanzan el mínimo
+  de términos del diccionario; si falla o supera el timeout, la noticia queda
+  sin humor (no se reemplaza por un promedio con menos términos). El purgado y las agregaciones operan solo
   sobre MySQL, sin servicios externos.
 
 ## 10. Manejo de errores

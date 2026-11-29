@@ -115,8 +115,8 @@ class NoticiaRepository:
             db.rollback()
             raise
 
-    def marcar_para_recalculo(self, db: Session, metodo_calculo: str) -> int:
-        """Vuelve pendientes las noticias calculadas con ese método.
+    def marcar_para_recalculo(self, db: Session, *metodos_calculo: str) -> int:
+        """Vuelve pendientes las noticias calculadas con esos métodos.
 
         Solo borra metodo_calculo: valor_humor se conserva hasta que el
         barrido lo recalcule, para que los dashboards nunca queden vacíos.
@@ -124,7 +124,7 @@ class NoticiaRepository:
         try:
             resultado = db.execute(
                 update(Noticia)
-                .where(Noticia.metodo_calculo == metodo_calculo)
+                .where(Noticia.metodo_calculo.in_(metodos_calculo))
                 .values(metodo_calculo=None)
                 .execution_options(synchronize_session=False)
             )

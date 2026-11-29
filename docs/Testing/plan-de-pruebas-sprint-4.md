@@ -185,8 +185,9 @@ casos de compatibilidad en pruebas.
   HTTP de captura.
 - [x] Estados visuales de modelo sin versión activa y con versión activa
   comprobados; error de Fuentes RSS simulado y mensaje visible.
-- [ ] Repetir el downgrade Alembic después de corregir el error MySQL 1553
+- [x] Repetir el downgrade Alembic después de corregir el error MySQL 1553
   documentado en el plan del Sprint 2.
+  **Revalidado el 2026-11-29 (PO, PR #39):** con la corrección de los downgrade de `e5a1c7d3f9b2` y `b7d41e2a9c3f` (que tenía el mismo problema), el ciclo `upgrade head` → `downgrade base` → `upgrade head` termina sin errores en MariaDB 10.11.
 
 ## 7. Ejecución
 

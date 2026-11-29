@@ -186,6 +186,7 @@ La ejecución no lanzó capturas ni modificó registros.
   recalculan humor ni influencia en la UI.
 - [ ] Repetir el E2E de captura y mapa después de corregir el defecto conocido
   de refresco; bloqueado hasta que se implemente/apruebe esa corrección.
+  **Corregido el 2026-11-29 (PR #39):** el mapa vuelve a pedir los datos al regresar a la vista (prueba automática en `App.test.jsx`). Falta repetir el E2E manual para cerrar el punto.
 
 ## 7. Ejecución
 

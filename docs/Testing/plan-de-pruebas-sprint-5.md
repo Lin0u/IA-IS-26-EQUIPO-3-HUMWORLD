@@ -228,10 +228,13 @@ la verificación final, sin eliminar los volúmenes.
 
 - [ ] Repetir captura → volver al mapa sin recargar, después de corregir el
   refresco obsoleto.
-- [ ] Repetir parada controlada de la API y verificar salida limpia, después
+  **Corregido el 2026-11-29 (PR #39):** el mapa vuelve a pedir los datos al regresar a la vista (prueba automática en `App.test.jsx`). Falta repetir el E2E manual para cerrar el punto.
+- [x] Repetir parada controlada de la API y verificar salida limpia, después
   de corregir el código 137.
-- [ ] Repetir `alembic downgrade base` y `upgrade head` en MySQL aislado,
+  **Revalidado el 2026-11-29 (PO, PR #39):** con `exec uvicorn` en el `Dockerfile`, `docker compose stop api` con la API ya iniciada termina en 0,7 s con `Exited (0)` y los logs muestran el apagado completo ("Finished server process [1]"). Detenerla durante el primer segundo de arranque (migraciones) todavía puede dar 137; queda como caso límite documentado.
+- [x] Repetir `alembic downgrade base` y `upgrade head` en MySQL aislado,
   después de corregir el error 1553.
+  **Revalidado el 2026-11-29 (PO, PR #39):** con la corrección de los downgrade de `e5a1c7d3f9b2` y `b7d41e2a9c3f` (que tenía el mismo problema), el ciclo `upgrade head` → `downgrade base` → `upgrade head` termina sin errores en MariaDB 10.11.
 
 ## 5. Casos de regresión integral
 

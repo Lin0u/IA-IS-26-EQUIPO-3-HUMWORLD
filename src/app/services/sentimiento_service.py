@@ -12,10 +12,10 @@ AVISO (instrucciones del proyecto, sección 12): este módulo contiene lógica
 de negocio del algoritmo de sentimiento. Debe ser revisado por el equipo
 antes de fusionarse.
 
-Camino ML (HU-SENT-006-v2 y HU-SENT-002-v4, ADR-007): si hay un modelo activo
-TF-IDF en modelos_sentimiento, se usa su Pipeline local
-(modelo_ml_service.proveedor_activo); si no, o si falla o excede el timeout,
-el diccionario.
+Orden del cálculo (HU-SENT-002-v5, decisión de la PO del 2026-11-29):
+primero el diccionario; el modelo de ML local (HU-SENT-006-v2, ADR-007) solo
+completa las noticias que no alcanzan el mínimo de términos. Si no hay modelo,
+falla o excede el timeout, esas noticias quedan sin humor, como sin modelo.
 Calcula la polarización (HU-SENT-003) y persiste las coincidencias de HU-SENT-008
 junto con el resultado.
 
@@ -40,8 +40,8 @@ Relevancia (ADR-003, punto 7; decisiones de la PO del 2026-11-11):
 - HU-SENT-009: si el título contiene una palabra de la lista de exclusión
   (lotería, horóscopo…), la noticia no se evalúa: queda sin humor y con
   motivo_exclusion = "palabra_exclusion". Aplica también con el modelo de ML.
-- HU-SENT-007-v4: con diccionario, si hay menos términos que el mínimo
-  configurado (2 por defecto), la noticia queda sin humor y con
+- HU-SENT-007-v4: si hay menos términos que el mínimo configurado (2 por
+  defecto) y el modelo no la completa, la noticia queda sin humor y con
   motivo_exclusion = "minimo_terminos". Sus coincidencias se guardan igual,
   para poder explicar por qué quedó fuera. Con 0 términos no hay motivo.
 - POST /sentiment (análisis de un texto libre, HU-SENT-005-v2) no aplica estas
@@ -296,9 +296,15 @@ def calcular_humor(
     proveedor_ml: ProveedorModeloML | None = None,
     reglas: ReglasRelevancia | None = None,
 ) -> ResultadoHumor:
-    """ML si hay modelo activo; diccionario si no lo hay, falla o excede el timeout.
+    """Diccionario primero; el modelo de ML solo para lo que el diccionario no evalúa.
 
-    Antes se aplican las reglas de relevancia (ADR-003, punto 7).
+    HU-SENT-002-v5 (decisión de la PO del 2026-11-29):
+    1. Lista de exclusión (ADR-003, punto 7): sin humor.
+    2. Con al menos el mínimo de términos (HU-SENT-007-v4): promedio del
+       diccionario, exacto y explicable. El modelo no lo reemplaza.
+    3. Con menos términos que el mínimo (0 o 1 por defecto): el modelo de ML,
+       si hay uno activo, completa el hueco. Si no hay modelo, falla o excede
+       el timeout, la noticia queda sin humor, igual que sin modelo.
     """
     reglas = reglas or ReglasRelevancia()
     if palabra_excluyente(noticia.titulo or "", reglas.palabras_exclusion):
@@ -318,11 +324,14 @@ def calcular_humor(
     valores = [t.valor for t in coincidentes]
     polar = polarizacion(valores)
 
+    if valores and len(valores) >= reglas.minimo_terminos:
+        return ResultadoHumor(sum(valores) / len(valores), METODO_DICCIONARIO, len(valores), ids, polar)
+
     if proveedor_ml is not None:
         try:
             valor = _predecir_con_timeout(proveedor_ml, texto)
             modelo_id = getattr(proveedor_ml, "modelo_id", None)
-            return ResultadoHumor(valor, METODO_ML, 0, ids, polar, modelo_id)
+            return ResultadoHumor(valor, METODO_ML, len(valores), ids, polar, modelo_id)
         except FuturesTimeoutError:
             logger.warning("Timeout del modelo ML noticia_id=%s; se usa diccionario", noticia.id)
         except Exception as exc:  # noqa: BLE001 - cualquier fallo activa el fallback
@@ -332,12 +341,11 @@ def calcular_humor(
                 type(exc).__name__,
             )
 
-    if 0 < len(valores) < reglas.minimo_terminos:
+    if valores:
         return ResultadoHumor(
             None, METODO_DICCIONARIO, len(valores), ids, polar, motivo_exclusion=MOTIVO_MINIMO_TERMINOS
         )
-    valor = sum(valores) / len(valores) if valores else None
-    return ResultadoHumor(valor, METODO_DICCIONARIO, len(valores), ids, polar)
+    return ResultadoHumor(None, METODO_DICCIONARIO, 0, ids, polar)
 
 
 def _cargar_terminos(db: Session) -> dict[str, list[TerminoDiccionario]]:
@@ -413,16 +421,17 @@ def procesar_pendientes(db: Session, limite: int | None = None) -> int:
 
 
 def invalidar_calculos_diccionario(db: Session) -> int:
-    """Marca para recálculo las noticias calculadas con diccionario.
+    """Marca para recálculo las noticias calculadas con diccionario o con ML.
 
     Se invoca tras cada alta, modificación o baja de un término (HU-SENT-001):
     el humor de esas noticias depende del diccionario vigente. El barrido de
     respaldo las recalcula en su próxima ejecución; varios cambios seguidos
-    se resuelven con un único recálculo. Las noticias calculadas con ML no
-    se tocan. Decisión de equipo del 2026-10-18 (cierra el punto pendiente 2
-    de HU-SENT-008).
+    se resuelven con un único recálculo. Decisión de equipo del 2026-10-18.
+    Desde HU-SENT-002-v5 también se marcan las calculadas con ML: con términos
+    nuevos, una noticia que el modelo completaba puede alcanzar el mínimo y
+    volver al diccionario.
     """
-    marcadas = NoticiaRepository().marcar_para_recalculo(db, METODO_DICCIONARIO)
+    marcadas = NoticiaRepository().marcar_para_recalculo(db, METODO_DICCIONARIO, METODO_ML)
     logger.info("Diccionario modificado: %s noticias marcadas para recálculo", marcadas)
     return marcadas
 

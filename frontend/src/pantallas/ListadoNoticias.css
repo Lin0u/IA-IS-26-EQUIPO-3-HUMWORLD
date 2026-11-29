@@ -384,6 +384,19 @@
   color: var(--texto-suave);
 }
 
+/* HU-SENT-002-v5: etiqueta de las noticias que completó el modelo de ML. */
+.noticia-ml {
+  margin-top: 4px;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--acento);
+  background: var(--activo);
+  border: var(--borde);
+  border-radius: 999px;
+}
+
 .noticia-cuerpo {
   flex: 1;
 }

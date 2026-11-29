@@ -27,6 +27,8 @@ from app.services.captura_service import ejecutar_captura
 from app.services.sentimiento_service import (
     METODO_DICCIONARIO,
     METODO_ML,
+    MOTIVO_MINIMO_TERMINOS,
+    ReglasRelevancia,
     calcular_humor,
     calcular_humor_diccionario,
     idiomas_a_evaluar,
@@ -195,22 +197,40 @@ def test_sin_modelo_activo_usa_diccionario():
     assert sentimiento_service.obtener_proveedor_ml_activo() is None
 
 
-def test_modelo_ml_disponible_se_usa():
+# HU-SENT-002-v5: el diccionario decide si alcanza el mínimo; el modelo solo
+# completa las noticias que no lo alcanzan.
+MINIMO_DOS = ReglasRelevancia(2, ())
+
+
+def test_con_el_minimo_alcanzado_decide_el_diccionario_aunque_haya_modelo():
     resultado = calcular_humor(Noticia(titulo="guerra"), TERMINOS, _ModeloOk())
-    assert (resultado.valor_humor, resultado.metodo_calculo) == (4.5, METODO_ML)
-
-
-def test_fallo_del_modelo_activa_diccionario():
-    resultado = calcular_humor(Noticia(titulo="guerra"), TERMINOS, _ModeloFalla())
     assert (resultado.valor_humor, resultado.metodo_calculo) == (-8.0, METODO_DICCIONARIO)
 
 
-def test_timeout_del_modelo_activa_diccionario(monkeypatch):
+def test_sin_terminos_el_modelo_completa_el_hueco():
+    resultado = calcular_humor(Noticia(titulo="reunión del gabinete"), TERMINOS, _ModeloOk())
+    assert (resultado.valor_humor, resultado.metodo_calculo) == (4.5, METODO_ML)
+    assert resultado.cantidad_terminos_evaluados == 0
+
+
+def test_bajo_el_minimo_el_modelo_completa_el_hueco():
+    resultado = calcular_humor(Noticia(titulo="guerra"), TERMINOS, _ModeloOk(), MINIMO_DOS)
+    assert (resultado.valor_humor, resultado.metodo_calculo) == (4.5, METODO_ML)
+    assert resultado.cantidad_terminos_evaluados == 1
+
+
+def test_fallo_del_modelo_deja_la_noticia_como_sin_modelo():
+    resultado = calcular_humor(Noticia(titulo="guerra"), TERMINOS, _ModeloFalla(), MINIMO_DOS)
+    assert (resultado.valor_humor, resultado.metodo_calculo) == (None, METODO_DICCIONARIO)
+    assert resultado.motivo_exclusion == MOTIVO_MINIMO_TERMINOS
+
+
+def test_timeout_del_modelo_deja_la_noticia_como_sin_modelo(monkeypatch):
     monkeypatch.setattr(settings, "sentimiento_timeout_ml_segundos", 0.05)
     inicio = time.monotonic()
-    resultado = calcular_humor(Noticia(titulo="guerra"), TERMINOS, _ModeloLento())
+    resultado = calcular_humor(Noticia(titulo="reunión del gabinete"), TERMINOS, _ModeloLento())
     assert time.monotonic() - inicio < 0.9
-    assert resultado.metodo_calculo == METODO_DICCIONARIO
+    assert (resultado.valor_humor, resultado.metodo_calculo) == (None, METODO_DICCIONARIO)
 
 
 # --- Persistencia y barrido -------------------------------------------------
@@ -344,10 +364,12 @@ def test_alta_de_termino_recalcula_noticias_de_diccionario(db, fuente):
     db.refresh(noticia)
     # Queda pendiente, pero conserva su valor anterior hasta el barrido.
     assert (noticia.metodo_calculo, noticia.valor_humor) == (None, -8.0)
+    # HU-SENT-002-v5: también se marcan las calculadas con ML, porque con
+    # términos nuevos podrían volver al diccionario.
     db.refresh(con_ml)
-    assert con_ml.metodo_calculo == METODO_ML
+    assert (con_ml.metodo_calculo, con_ml.valor_humor) == (None, 3.0)
 
-    assert procesar_pendientes(db) == 1
+    assert procesar_pendientes(db) == 2
     assert (noticia.valor_humor, noticia.cantidad_terminos_evaluados) == (-7.0, 2)
 
 

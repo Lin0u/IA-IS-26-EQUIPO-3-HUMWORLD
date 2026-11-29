@@ -221,9 +221,10 @@ Las historias deprecadas no se tratan como criterios activos.
 
 ### Pendiente bloqueado por defecto conocido
 
-- [ ] Repetir `alembic downgrade base` después de corregir el error MySQL 1553
+- [x] Repetir `alembic downgrade base` después de corregir el error MySQL 1553
   de la revisión `e5a1c7d3f9b2`. La instalación y el upgrade a `head` sí están
   verificados; el downgrade fallido permanece registrado como bug abierto.
+  **Revalidado el 2026-11-29 (PO, PR #39):** con la corrección de los downgrade de `e5a1c7d3f9b2` y `b7d41e2a9c3f` (que tenía el mismo problema), el ciclo `upgrade head` → `downgrade base` → `upgrade head` termina sin errores en MariaDB 10.11.
 
 ## 7. Ejecución
 

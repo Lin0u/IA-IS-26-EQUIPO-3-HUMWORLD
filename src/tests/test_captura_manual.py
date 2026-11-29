@@ -305,6 +305,8 @@ def test_timeout_ml_en_captura_http_responde_con_fallback_sin_bloquear_router(
     )
     monkeypatch.setattr("app.services.captura_service.SessionLocal", session_factory)
     monkeypatch.setattr(settings, "sentimiento_timeout_ml_segundos", 0.05)
+    # HU-SENT-002-v5: con 2 términos y mínimo 3, la noticia la completa el modelo.
+    monkeypatch.setattr(settings, "sentimiento_minimo_terminos_defecto", 3)
     monkeypatch.setattr(
         "app.services.sentimiento_service.lematizacion.detectar_idioma",
         lambda _texto: "es",
@@ -350,4 +352,7 @@ def test_timeout_ml_en_captura_http_responde_con_fallback_sin_bloquear_router(
     assert respuesta.json()["noticias_nuevas"] == 1
     database_session.expire_all()
     noticia = database_session.execute(select(Noticia)).scalars().one()
-    assert (noticia.metodo_calculo, noticia.valor_humor) == ("diccionario", -1.0)
+    # El modelo excedió el timeout: la noticia queda como sin modelo (sin humor,
+    # bajo el mínimo), y la captura respondió sin quedar bloqueada.
+    assert (noticia.metodo_calculo, noticia.valor_humor) == ("diccionario", None)
+    assert noticia.motivo_exclusion == "minimo_terminos"

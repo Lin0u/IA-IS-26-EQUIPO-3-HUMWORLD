@@ -320,7 +320,12 @@ def test_noticia_calculada_con_ml_guarda_la_version_del_modelo(db, fuente):
     db.commit()
     nueva = _noticia(db, fuente, "guerra en la ciudad", metodo=None)
 
-    procesar_noticias(db, [nueva], proveedor_ml=proveedor_activo(db))
+    # HU-SENT-002-v5: con 1 término y mínimo 2, el modelo completa el hueco.
+    settings.sentimiento_minimo_terminos_defecto = 2
+    try:
+        procesar_noticias(db, [nueva], proveedor_ml=proveedor_activo(db))
+    finally:
+        settings.sentimiento_minimo_terminos_defecto = 1
 
     db.refresh(nueva)
     assert nueva.metodo_calculo == METODO_ML
@@ -339,6 +344,8 @@ def test_si_la_prediccion_falla_se_usa_el_diccionario(db, fuente):
         def predict(self, textos):
             raise ValueError("archivo corrupto")
 
+    # Con 1 término alcanza el mínimo (1 en las pruebas): decide el diccionario
+    # sin consultar al modelo.
     procesar_noticias(db, [nueva], proveedor_ml=ProveedorRegresor(1, PipelineRoto()))
 
     db.refresh(nueva)

@@ -3,7 +3,9 @@
 // Origen: HU-DASH-002-v3 y HU-DASH-004 (observaciones del profesor: ver por qué una
 // noticia tiene ese valor, de forma visual). Lee GET /api/v1/news/{id}, campo
 // "terminos" (coincidencias de HU-SENT-008). Con diccionario, el humor es el
-// promedio simple de esos valores (ADR-003); con ML, las palabras son referencia.
+// promedio simple de esos valores (ADR-003). Con ML (HU-SENT-002-v5), el modelo
+// completó una noticia que el diccionario no alcanzaba a evaluar: las palabras
+// encontradas, si hay, solo son referencia.
 import { useEffect, useState } from 'react'
 import { obtenerNoticia } from '../api/cliente.js'
 import { formatoHumor, tipoHumor } from '../utilidades/humor.js'
@@ -16,6 +18,45 @@ function formatoValor(valor) {
 // Un sumando dentro de la fórmula: los negativos van entre paréntesis.
 function sumando(valor) {
   return valor < 0 ? `(${valor})` : String(valor)
+}
+
+// HU-SENT-002-v5: noticia que el diccionario no alcanzaba a evaluar (menos
+// palabras que el mínimo) y que completó el modelo de ML leyendo todo el texto.
+function ExplicacionModelo({ terminos, valor }) {
+  return (
+    <ol className="explicacion" aria-label="Por qué la noticia tiene este humor">
+      <li className="explicacion-paso">
+        <span className="explicacion-titulo">Calculado por el modelo de ML</span>
+        <span>
+          {terminos.length === 0
+            ? 'El diccionario no encontró palabras en esta noticia, '
+            : 'El diccionario encontró menos palabras de las necesarias para dar un humor, '}
+          así que lo calculó el modelo de aprendizaje automático: lee todas las palabras del título y el resumen, y
+          aprendió de las noticias que sí evaluó el diccionario.
+        </span>
+      </li>
+      {terminos.length > 0 && (
+        <li className="explicacion-paso">
+          <span className="explicacion-titulo">Palabras del diccionario encontradas (referencia)</span>
+          <ul className="explicacion-terminos" aria-label="Palabras de referencia">
+            {terminos.map((termino) => (
+              <li
+                key={`${termino.palabra}-${termino.idioma}`}
+                className={`termino termino-${tipoHumor(termino.valor)}`}
+              >
+                {termino.palabra} <strong>{formatoValor(termino.valor)}</strong>
+              </li>
+            ))}
+          </ul>
+          <span className="explicacion-nota">No se promedian: el valor lo da el modelo.</span>
+        </li>
+      )}
+      <li className="explicacion-paso">
+        <span className="explicacion-titulo">Resultado en la escala</span>
+        <EscalaHumor valor={valor} etiqueta="Esta noticia" />
+      </li>
+    </ol>
+  )
 }
 
 export default function ExplicacionHumor({ noticiaId }) {
@@ -42,6 +83,7 @@ export default function ExplicacionHumor({ noticiaId }) {
   if (!detalle) return <p className="explicacion">Cargando explicación…</p>
 
   const { terminos, valor_humor: valor, metodo_calculo: metodo } = detalle
+  if (metodo === 'ml') return <ExplicacionModelo terminos={terminos} valor={valor} />
   if (terminos.length === 0) {
     return <p className="explicacion">No se encontraron palabras del diccionario en esta noticia.</p>
   }
@@ -67,26 +109,16 @@ export default function ExplicacionHumor({ noticiaId }) {
         </span>
       </li>
 
-      {metodo === 'ml' ? (
-        <li className="explicacion-paso">
-          <span className="explicacion-titulo">Cálculo con el modelo de ML</span>
-          <span>
-            Este humor lo calculó el modelo de aprendizaje automático, que lee el texto completo. No es el promedio de
-            estas palabras: se muestran como referencia.
-          </span>
-        </li>
-      ) : (
-        <li className="explicacion-paso">
-          <span className="explicacion-titulo">Cálculo: promedio de los valores</span>
-          <span className="explicacion-formula">
-            Suma: {terminos.map((termino) => sumando(termino.valor)).join(' + ')} = {suma}
-          </span>
-          <span className="explicacion-formula">
-            Promedio: {suma} ÷ {cantidad} {cantidad === 1 ? 'palabra' : 'palabras'} ={' '}
-            <strong>{formatoHumor(valor)}</strong>
-          </span>
-        </li>
-      )}
+      <li className="explicacion-paso">
+        <span className="explicacion-titulo">Cálculo: promedio de los valores</span>
+        <span className="explicacion-formula">
+          Suma: {terminos.map((termino) => sumando(termino.valor)).join(' + ')} = {suma}
+        </span>
+        <span className="explicacion-formula">
+          Promedio: {suma} ÷ {cantidad} {cantidad === 1 ? 'palabra' : 'palabras'} ={' '}
+          <strong>{formatoHumor(valor)}</strong>
+        </span>
+      </li>
 
       <li className="explicacion-paso">
         <span className="explicacion-titulo">Resultado en la escala</span>
