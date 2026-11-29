@@ -46,8 +46,12 @@ export default function App() {
   const [mapa, setMapa] = useState(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(null)
+  // Cuenta las veces que se abre el mapa: cada vuelta a la vista pide los datos
+  // de nuevo, para mostrar lo capturado mientras se estaba en otra pantalla
+  // (defecto de QA del 2026-11-28: el mapa quedaba con datos viejos).
+  const [aperturasMapa, setAperturasMapa] = useState(0)
 
-  // Pide al backend los datos del mapa cada vez que cambia la fecha.
+  // Pide al backend los datos del mapa al cambiar la fecha o al volver al mapa.
   useEffect(() => {
     let vigente = true
     obtenerMapa(fecha)
@@ -62,7 +66,7 @@ export default function App() {
     return () => {
       vigente = false
     }
-  }, [fecha])
+  }, [fecha, aperturasMapa])
 
   // Con el menú abierto: el foco va al botón de cerrar y Escape lo cierra.
   useEffect(() => {
@@ -81,6 +85,7 @@ export default function App() {
   }
 
   function irA(id) {
+    if (id === 'mapa' && pantallaActiva !== 'mapa') setAperturasMapa((veces) => veces + 1)
     setPantallaActiva(id)
     cerrarMenu()
   }

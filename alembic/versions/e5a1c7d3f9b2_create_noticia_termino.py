@@ -39,5 +39,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index(op.f("ix_noticia_termino_termino_id"), table_name="noticia_termino")
+    # Se borra la tabla directamente: su índice se elimina con ella. Borrarlo
+    # antes fallaba en MySQL con el error 1553, porque la clave foránea de
+    # termino_id lo necesita (defecto de QA del 2026-11-28).
     op.drop_table("noticia_termino")

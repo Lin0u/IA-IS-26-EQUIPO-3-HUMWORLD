@@ -29,4 +29,7 @@ USER humworld
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# "exec" reemplaza al shell por uvicorn: así recibe la señal de apagado de
+# "docker compose stop" y termina limpio, en vez de que Docker lo mate con el
+# código 137 al vencer el plazo (defecto de QA del 2026-11-28).
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
