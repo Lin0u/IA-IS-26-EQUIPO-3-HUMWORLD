@@ -3,7 +3,7 @@
 **Proyecto:** HumWorld — Equipo 3
 **Origen:** HU-RSS-009-v2 (`HU-RSS-captura.md` v1.12) y PDF de especificaciones, sección 4.2.1 ("carga inicial de fuentes RSS por continente").
 **Estado:** **Incorporado al seed, con aprobación pendiente.** El dataset ya está en `src/scripts/seed.py` (que lo referencia como v2.1); su aprobación formal queda en la revisión del pull request. Nota: los feeds RSS cambian de dirección sin aviso, así que conviene re-verificar las URLs la misma semana en que se ejecute el seed contra una base compartida.
-**Versión:** v3.1. **Fecha de verificación:** 2026-10-18 (fuentes 1 a 20) y 2026-11-29 (fuentes 21 a 70).
+**Versión:** v3.2. **Fecha de verificación:** 2026-10-18 (fuentes 1 a 20) y 2026-11-29 (fuentes 21 a 79).
 
 ---
 
@@ -140,6 +140,34 @@
 - **Pocas fuentes de El Universal y El Financiero:** sus feeds de economía traían 5 y 2 ítems el día de la verificación. Si en una semana capturan poco, conviene reemplazarlos.
 - **Balance:** con v3.1 los cinco continentes quedan entre 12 y 18 fuentes, lo que corrige el desbalance que dejó la v3.0.
 
+## 2d. Ampliación v3.2 (2026-11-29): una fuente por cada país principal que faltaba
+
+**Origen:** decisión de la PO del 2026-11-29: agregar una fuente por cada país principal que no tenía, para que aparezca en el filtro **País** de Noticias, y en el mapa. Israel queda fuera por decisión de la PO. El filtro no requiere cambios de código: lista los países de los canales registrados.
+
+**Verificación (2026-11-29):** se usó el mismo método de la sección 2b, con 55 candidatos de 22 países. Cuando la URL no indicaba la sección, se revisaron además el título del feed y sus primeros titulares (`titulos.py`). Por país se eligió el feed de sección al día con más ítems.
+
+| # | Continente | Canal (`nombre`) | País | Idioma | URL del feed | Sección | `categoria_iptc` | Ítems | Ítem más reciente |
+|---|---|---|---|---|---|---|---|---|---|
+| 71 | América | La Nación | Argentina | es | `https://www.lanacion.com.ar/arc/outboundfeeds/rss/category/politica/?outputType=xml` | Política | `11000000` política | 40 | 2026-11-29 |
+| 72 | América | Gestión | Perú | es | `https://gestion.pe/arcio/rss/category/economia/` | Economía | `04000000` economía, negocios y finanzas | 50 | 2026-11-29 |
+| 73 | América | CBC News | Canadá | en | `https://www.cbc.ca/webfeed/rss/rss-politics` | Politics | `11000000` política | 20 | 2026-11-29 |
+| 74 | Europa | DW | Alemania | en | `https://rss.dw.com/rdf/rss-en-bus` | Business (en inglés) | `04000000` economía, negocios y finanzas | 20 | 2026-11-28 |
+| 75 | Europa | RTÉ | Irlanda | en | `https://www.rte.ie/feeds/rss/?index=/news/politics/` | Politics | `11000000` política | 50 | 2026-11-29 |
+| 76 | Asia | South China Morning Post | China | en | `https://www.scmp.com/rss/92/feed` | Business | `04000000` economía, negocios y finanzas | 50 | 2026-11-29 |
+| 77 | Asia | The National | Emiratos Árabes Unidos | en | `https://www.thenationalnews.com/arc/outboundfeeds/rss/category/business/?outputType=xml` | Business | `04000000` economía, negocios y finanzas | 11 | 2026-11-29 |
+| 78 | Asia | Malay Mail | Malasia | en | `https://www.malaymail.com/feed/rss/money` | Money | `04000000` economía, negocios y finanzas | 50 | 2026-11-29 |
+| 79 | África | Daily News | Tanzania | en | `https://dailynews.co.tz/category/business/feed/` | Business | `04000000` economía, negocios y finanzas | 10 | 2026-11-29 |
+
+**Resumen v3.2:** 43 canales, 79 fuentes y 32 países. Se agregan 9 países: Argentina, Perú, Canadá, Alemania, Irlanda, China, Emiratos Árabes Unidos, Malasia y Tanzania. Por continente: América 17, Europa 20, Asia 16, África 14 y Oceanía 12.
+
+**Países que quedaron fuera y por qué:**
+- **Sin feed que responda con ítems:** Venezuela (Efecto Cocuyo 403, Tal Cual vacío, El Pitazo 404), Ecuador (El Universo 404, Primicias vacío), Italia (ANSA en inglés y ANSA Latina, 404), Indonesia (Antara 404, Jakarta Globe 410), Uganda (Nile Post 404, ChimpReports vacío), Fiyi (FBC News y Fiji Village vacíos, Fiji Sun 404) y Samoa (Samoa Observer 404).
+- **Feed general, no de sección:** Uruguay (Montevideo Portal: el canal 59 mezcla justicia, economía y sociedad) y Arabia Saudita (Saudi Gazette: el feed 74 mezcla política exterior, energía y sociedad).
+- **Desactualizado (más de 3 días) o con muy pocas noticias:** Países Bajos (DutchNews, 20 nov.), Ruanda (KT Press, 25 nov.) y Portugal (The Portugal News traía una sola noticia; Portugal Resident, 25 nov.).
+- **Sección que no corresponde a su tema:** Zimbabue (NewsDay Business incluye noticias policiales y judiciales, como BusinessTech en la v2.0).
+
+**País de South China Morning Post:** el medio es de Hong Kong y se registra con país "China". Decisión de la PO del 2026-11-29.
+
 ## 3. Observaciones que el equipo debe revisar
 
 - **Respuestas cortadas (fuentes 6 y 11): resuelto.** Los feeds de Ciencia de El Mundo y Business de Dawn llegaron cortados a la herramienta de verificación. El 2026-10-18 se abrieron en un navegador: ambos se muestran como árbol XML completo (el navegador los interpreta sin error) y tienen fecha de publicación del 18 y 19 de octubre. El corte era un límite de la herramienta, no del feed.
@@ -160,7 +188,7 @@
 
 ## 5. Estado de uso
 
-Este dataset ya está incorporado como `CANALES_SEED` en `src/scripts/seed.py`, agrupado por canal (34 canales y 70 fuentes desde la v3.1). Pendientes del equipo:
+Este dataset ya está incorporado como `CANALES_SEED` en `src/scripts/seed.py`, agrupado por canal (43 canales, 79 fuentes y 32 países desde la v3.2). Pendientes del equipo:
 
 1. Aprobar formalmente el dataset (revisión del pull request), contrastando la tabla y las observaciones de la sección 3.
 2. Re-verificar las URLs la misma semana en que se ejecute el seed contra una base compartida: los feeds RSS cambian de dirección sin aviso.
@@ -176,3 +204,4 @@ Este dataset ya está incorporado como `CANALES_SEED` en `src/scripts/seed.py`, 
 | Dataset de fuentes RSS (HU-RSS-009-v2) | v2.1 (editorial) | 2026-10-29 | Actualización de consistencia (rol Documentación): se corrige el encabezado (decía v2.0 pese a que el historial ya registraba v2.1 y `seed.py` referencia v2.1), y se actualiza el estado y la sección 5 para reflejar que el dataset ya está incorporado a `src/scripts/seed.py` (deja de decir "no copiar hasta aprobar"). La aprobación formal del equipo sigue pendiente. Sin cambios en el dataset. |
 | Dataset de fuentes RSS (HU-RSS-009-v2) | v3.0 | 2026-11-29 | Decisión de la PO: más fuentes en Asia, África y Oceanía. Se verificaron 39 feeds candidatos desde el contenedor de la API y se agregan 26 (12 canales nuevos y 6 fuentes en AllAfrica y ABC News): 23 canales y 46 fuentes. Nueva sección 2b con la verificación, los descartados y los puntos a revisar. |
 | Dataset de fuentes RSS (HU-RSS-009-v2) | v3.1 | 2026-11-29 | Decisión de la PO: medios conocidos de Chile, México y Brasil, y de Reino Unido y Francia. De Brasil y Francia, solo ediciones en inglés o español. Se verificaron 43 candidatos y se agregan 24 (11 canales): 34 canales y 70 fuentes. Nueva sección 2c. |
+| Dataset de fuentes RSS (HU-RSS-009-v2) | v3.2 | 2026-11-29 | Decisión de la PO: una fuente por cada país principal que faltaba, salvo Israel. Se verificaron 55 candidatos de 22 países y se agregan 9 países con una fuente cada uno: 43 canales, 79 fuentes y 32 países. Nueva sección 2d con los países que quedaron fuera y el motivo. |

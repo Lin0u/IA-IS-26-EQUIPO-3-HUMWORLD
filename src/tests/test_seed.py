@@ -174,14 +174,15 @@ def test_dataset_real_es_valido():
     nombres = [c["nombre"] for c in dataset]
     urls = [f["url"] for c in dataset for f in c["fuentes"]]
 
-    # Dataset v3.1 (2026-11-29): más fuentes en todos los continentes.
-    assert len(nombres) == len(set(nombres)) == 34
-    assert len(urls) == len(set(urls)) == 70
+    # Dataset v3.2 (2026-11-29): más fuentes y países en todos los continentes.
+    assert len(nombres) == len(set(nombres)) == 43
+    assert len(urls) == len(set(urls)) == 79
+    assert len({c["pais"] for c in dataset if c["pais"]}) == 32
     por_continente = {
         continente: len([f for c in dataset if c["continente"] == continente for f in c["fuentes"]])
         for continente in CONTINENTES_REQUERIDOS
     }
-    assert por_continente == {"América": 14, "Europa": 18, "Asia": 13, "África": 13, "Oceanía": 12}
+    assert por_continente == {"América": 17, "Europa": 20, "Asia": 16, "África": 14, "Oceanía": 12}
     categorias = {f["categoria_iptc"] for c in dataset for f in c["fuentes"]}
     assert categorias == {"04000000", "07000000", "11000000", "13000000", "15000000"}
 
@@ -211,18 +212,19 @@ def test_script_con_error_termina_con_1(session_factory, capsys):
 
 def test_script_carga_el_dataset_real(session_factory, capsys):
     assert script_seed.main(None, session_factory) == 0
-    assert "34 canales y 70 fuentes creados" in capsys.readouterr().out
+    assert "43 canales y 79 fuentes creados" in capsys.readouterr().out
 
 
 def test_dataset_v3_sobre_una_base_con_el_v2_solo_agrega_lo_nuevo(session_factory, capsys):
     # Las bases ya cargadas con el dataset v2.1 (11 canales, 20 fuentes)
-    # reciben solo los 23 canales y 50 fuentes nuevos de v3.0 y v3.1.
+    # reciben solo los 32 canales y 59 fuentes nuevos de v3.0, v3.1 y v3.2.
     v3 = script_seed.CANALES_SEED
     agregados = {"The Hindu", "The Straits Times", "Yonhap", "Bangkok Post", "Rappler", "Vanguard",
                  "MyJoyOnline", "Capital FM", "Egypt Independent", "The Guardian Australia", "NZ Herald",
                  "Post-Courier", "La Tercera", "La Jornada", "El Universal", "El Financiero", "Expansión",
                  "Agência Brasil", "BBC News", "The Guardian", "The Independent", "France 24",
-                 "Le Monde in English"}
+                 "Le Monde in English", "La Nación", "Gestión", "CBC News", "DW", "RTÉ",
+                 "South China Morning Post", "The National", "Malay Mail", "Daily News"}
     nuevas_en_existentes = {
         "https://allafrica.com/tools/headlines/rdf/health/headlines.rdf",
         "https://allafrica.com/tools/headlines/rdf/sport/headlines.rdf",
@@ -240,4 +242,4 @@ def test_dataset_v3_sobre_una_base_con_el_v2_solo_agrega_lo_nuevo(session_factor
     assert "11 canales y 20 fuentes creados" in capsys.readouterr().out
 
     assert script_seed.main(None, session_factory) == 0
-    assert "23 canales y 50 fuentes creados" in capsys.readouterr().out
+    assert "32 canales y 59 fuentes creados" in capsys.readouterr().out

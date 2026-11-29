@@ -4,11 +4,12 @@ Script de carga inicial (seed) de canales y fuentes RSS por continente.
 Origina en: HU-RSS-009-v2 (Historia Técnica/Enabler Story), que reemplaza a
 HU-RSS-009 (Deprecada, endpoint POST /api/v1/seeds retirado en el contrato
 v1.7.0). PDF de especificaciones, sección 4.2.1.
-Dataset: docs/Backlog/Dataset-fuentes-RSS-seed-HU-RSS-009.md (v3.1): 70 feeds
-de sección en 34 canales: América 14, Europa 18, Asia 13, África 13 y Oceanía
-12. Las 20 primeras se verificaron el 2026-10-18; las 50 agregadas en v3.0 y
-v3.1, el 2026-11-29 (decisión de la PO: más cobertura de Asia, África y Oceanía,
-y medios conocidos de Chile, México, Brasil, Reino Unido y Francia).
+Dataset: docs/Backlog/Dataset-fuentes-RSS-seed-HU-RSS-009.md (v3.2): 79 feeds
+de sección en 43 canales y 32 países: América 17, Europa 20, Asia 16, África 14
+y Oceanía 12. Las 20 primeras se verificaron el 2026-10-18; las 59 agregadas en
+v3.0, v3.1 y v3.2, el 2026-11-29 (decisión de la PO: más cobertura de Asia,
+África y Oceanía; medios conocidos de Chile, México, Brasil, Reino Unido y
+Francia; y una fuente por cada país principal que faltaba).
 La carga es idempotente: en una base existente solo agrega lo nuevo.
 Estado del dataset: propuesto por el PO; su aprobación queda en la revisión
 del pull request. Los feeds RSS cambian de dirección sin aviso: re-verificar
@@ -102,6 +103,30 @@ CANALES_SEED: list[dict] = [
             {"url": "https://agenciabrasil.ebc.com.br/en/rss/economia/feed.xml", "categoria_iptc": "04000000"},
         ],
     },
+    {
+        "nombre": "La Nación",
+        "continente": "América",
+        "pais": "Argentina",
+        "fuentes": [
+            {"url": "https://www.lanacion.com.ar/arc/outboundfeeds/rss/category/politica/?outputType=xml", "categoria_iptc": "11000000"},
+        ],
+    },
+    {
+        "nombre": "Gestión",
+        "continente": "América",
+        "pais": "Perú",
+        "fuentes": [
+            {"url": "https://gestion.pe/arcio/rss/category/economia/", "categoria_iptc": "04000000"},
+        ],
+    },
+    {
+        "nombre": "CBC News",
+        "continente": "América",
+        "pais": "Canadá",
+        "fuentes": [
+            {"url": "https://www.cbc.ca/webfeed/rss/rss-politics", "categoria_iptc": "11000000"},
+        ],
+    },
     # --- Europa ---
     {
         "nombre": "El Mundo",
@@ -170,6 +195,22 @@ CANALES_SEED: list[dict] = [
             {"url": "https://www.lemonde.fr/en/economy/rss_full.xml", "categoria_iptc": "04000000"},
         ],
     },
+    {
+        "nombre": "DW",
+        "continente": "Europa",
+        "pais": "Alemania",
+        "fuentes": [
+            {"url": "https://rss.dw.com/rdf/rss-en-bus", "categoria_iptc": "04000000"},
+        ],
+    },
+    {
+        "nombre": "RTÉ",
+        "continente": "Europa",
+        "pais": "Irlanda",
+        "fuentes": [
+            {"url": "https://www.rte.ie/feeds/rss/?index=/news/politics/", "categoria_iptc": "11000000"},
+        ],
+    },
     # --- Asia ---
     {
         "nombre": "Japan Today",
@@ -231,6 +272,30 @@ CANALES_SEED: list[dict] = [
         "pais": "Filipinas",
         "fuentes": [
             {"url": "https://www.rappler.com/business/feed/", "categoria_iptc": "04000000"},
+        ],
+    },
+    {
+        "nombre": "South China Morning Post",
+        "continente": "Asia",
+        "pais": "China",
+        "fuentes": [
+            {"url": "https://www.scmp.com/rss/92/feed", "categoria_iptc": "04000000"},
+        ],
+    },
+    {
+        "nombre": "The National",
+        "continente": "Asia",
+        "pais": "Emiratos Árabes Unidos",
+        "fuentes": [
+            {"url": "https://www.thenationalnews.com/arc/outboundfeeds/rss/category/business/?outputType=xml", "categoria_iptc": "04000000"},
+        ],
+    },
+    {
+        "nombre": "Malay Mail",
+        "continente": "Asia",
+        "pais": "Malasia",
+        "fuentes": [
+            {"url": "https://www.malaymail.com/feed/rss/money", "categoria_iptc": "04000000"},
         ],
     },
     # --- África ---
@@ -295,6 +360,14 @@ CANALES_SEED: list[dict] = [
         "pais": "Egipto",
         "fuentes": [
             {"url": "https://www.egyptindependent.com/category/business/feed/", "categoria_iptc": "04000000"},
+        ],
+    },
+    {
+        "nombre": "Daily News",
+        "continente": "África",
+        "pais": "Tanzania",
+        "fuentes": [
+            {"url": "https://dailynews.co.tz/category/business/feed/", "categoria_iptc": "04000000"},
         ],
     },
     # --- Oceanía ---
