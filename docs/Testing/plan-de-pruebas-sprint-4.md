@@ -6,7 +6,7 @@
 HU-ADMIN-004, HU-SENT-006-v2 y HU-SENT-010
 **Rol responsable:** QA / Documentación
 **Versión:** v1 — 2026-11-28
-**Estado:** Ejecución parcial; configuración bloqueada por spaCy en Windows
+**Estado:** Suites aprobadas; entrenamiento, barrido con modelo activo y estados visuales del modelo verificados; queda revalidar el downgrade cuando se corrija el bug conocido
 
 ## 1. Objetivo
 
@@ -45,15 +45,15 @@ unificado y entrenamiento/versionado del modelo TF-IDF + Ridge local.
 
 ### Resultado de ejecución — 2026-11-28
 
-**Backend**
+**Ejecución inicial nativa en Windows (bloqueada por spaCy; nota de entorno)**
 
 - Python: 3.11.9.
 - Archivos ejecutados: `test_purgado.py`, `test_modelo_ml.py`,
   `test_configuracion_periodicidad.py` y `test_relevancia_noticias.py`.
 - Resultado: 81 pruebas aprobadas, 0 fallidas y 4 con error.
 - Cobertura de la ejecución dirigida: 63,61 %.
-- Resultado global: no aprobado por ejecución dirigida y por el bloqueante
-  del modelo de spaCy.
+- Este intento no representa el resultado funcional del sprint: cuatro errores
+  de setup se debieron al bloqueo de carga de modelos spaCy en Windows.
 
 Los cuatro errores corresponden a pruebas de configuración API y aparecen
 durante el setup porque `en_core_web_sm` no puede cargar su módulo
@@ -69,11 +69,70 @@ Control de aplicaciones.
 - Cobertura: sentencias 97,65 %, ramas 93,81 %, funciones 96,38 %,
   líneas 97,97 %.
 
+**Resultado final de la suite — contenedor Linux aislado**
+
+- Backend: 393/393 aprobadas; cobertura global 94,24 %.
+- Frontend: 132/132 aprobadas; `npm run lint` y `npm run build` aprobados.
+- El bloqueo de spaCy de Windows se conserva como nota de entorno y no como
+  defecto de producto.
+
 **Estado del sprint**
 
-Purgado, modelo ML local y exclusiones están ejecutados con resultados
-mayoritariamente verdes. Las pruebas de configuración requieren reejecución
-cuando los modelos spaCy sean cargables en el entorno.
+Purgado, modelo ML local, exclusiones y la regresión completa están aprobados
+en la ejecución local Linux aislada; la CI de PR #37 también pasó para el commit
+publicado en ese momento. Los cuatro errores del intento Windows corresponden
+al bloqueo de DLL de spaCy, no a defectos del sistema. El downgrade Alembic
+sigue pendiente únicamente por el bug MySQL descrito en Sprint 2.
+
+### Entrenamiento ML desde el panel — Docker aislado — 2026-11-28 (UTC-03)
+
+Los registros del contenedor están fechados 2026-11-29 en UTC.
+
+- Proyecto Compose y volumen MySQL exclusivos para QA; se sembraron 11
+  canales, 20 fuentes RSS y 3.798 términos. No se descargaron feeds.
+- Con 0 noticias elegibles, `POST /trainings` respondió 409
+  `DATOS_INSUFICIENTES` y `GET /trainings/active` respondió 404
+  `MODELO_NO_ACTIVO`.
+- Se generaron 1.000 noticias sintéticas en inglés y sus valores se calcularon
+  con el servicio real de diccionario. El panel entrenó TF-IDF + Ridge local:
+  1.000 noticias, representación `tfidf-1-2`, MAE 0,009 frente a 5,251 de la
+  referencia de adivinar la media.
+- El probador del panel evaluó texto negativo como -5,3 por diccionario y -4,8
+  por ML. El total de noticias permaneció en 1.000: la predicción no persistió
+  una noticia.
+- Tras entrenar una segunda versión, la anterior quedó inactiva, la nueva
+  quedó activa y solo hubo un modelo activo; ambos archivos `.joblib` existían.
+- Con 999 noticias elegibles, `POST /trainings` respondió 409 y conservó la
+  versión activa anterior.
+
+Los datos son sintéticos y repetitivos: validan el flujo, las métricas y la
+persistencia, no la calidad del modelo con noticias representativas o
+etiquetadas por personas. No se usó Gemini ni otro servicio ML externo.
+
+La suite automatizada que pasó ya cubre preservación del modelo activo con
+datos insuficientes, versionado, fallback para representación incompatible,
+archivo ilegible y timeout del servicio. No hace falta duplicar esas pruebas
+como pendientes manuales. La auditoría de configuración no encontró claves ni
+dependencias Gemini activas; solo quedan referencias históricas/comentarios y
+casos de compatibilidad en pruebas.
+
+### Barrido real con modelo activo y panel — 2026-11-28 (UTC-03)
+
+- En la base QA aislada, con un modelo TF-IDF activo, se insertó una sola
+  `Noticia` sintética pendiente y se ejecutó el callback real del job
+  `_ejecutar_barrido_humor`.
+- La lectura posterior, desde una sesión independiente, confirmó
+  `metodo_calculo=ml`, `modelo_sentimiento_id=2` (modelo activo) y cero noticias
+  pendientes. El valor predicho fue 3,52337. La noticia temporal se eliminó
+  después de verificar el resultado; no se llamó a ningún feed externo.
+- La ruta HTTP de captura con timeout ML y fallback está cubierta por
+  `test_timeout_ml_en_captura_http_responde_con_fallback_sin_bloquear_router`.
+  La regresión completa del worktree pasó 393/393 pruebas.
+- En el navegador se comprobó el estado de modelo activo y, con un 404
+  `MODELO_NO_ACTIVO` simulado, el mensaje de que aún no hay modelo y el fallback
+  al diccionario. La vista del modelo activo volvió a cargarse desde la API
+  real. Administración también presentó el error de Fuentes RSS ante un 500
+  simulado sin alterar la base.
 
 ## 5. Casos de prueba
 
@@ -118,15 +177,16 @@ cuando los modelos spaCy sean cargables en el entorno.
 | Modelo | Entrenar y consultar activo | Métricas y estado visibles |
 | Modelo | Datos insuficientes o 404 | Mensaje claro |
 
-## 6. Pruebas adicionales necesarias
+## 6. Checklist de verificaciones complementarias
 
-- Migración Alembic desde el head vigente y downgrade seguro.
-- Entrenamiento de punta a punta desde el panel hasta el barrido posterior.
-- Prueba de que el probador nunca crea noticias.
-- Prueba de fallback al cambiar el modelo activo por una versión incompatible.
-- Prueba de timeout local sin bloquear el router.
-- Prueba visual de los estados vacío, error y éxito.
-- Auditoría de variables de entorno obsoletas de Gemini.
+- [x] Entrenamiento desde el panel hasta el barrido real de noticia pendiente
+  con el modelo activo.
+- [x] Timeout y fallback ML comprobados desde TestClient a través de la ruta
+  HTTP de captura.
+- [x] Estados visuales de modelo sin versión activa y con versión activa
+  comprobados; error de Fuentes RSS simulado y mensaje visible.
+- [ ] Repetir el downgrade Alembic después de corregir el error MySQL 1553
+  documentado en el plan del Sprint 2.
 
 ## 7. Ejecución
 
