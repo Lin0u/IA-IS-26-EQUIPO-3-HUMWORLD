@@ -42,6 +42,7 @@ El equipo decidió además paginar tanto el listado de Canales (HU-RSS-010) como
 | HU-RSS-005 | v1 → **Deprecada** | 2026-11-29 | Se depreca en favor de **HU-RSS-005-v2**. Motivo: el checklist de validación funcional (punto 5, PARCIAL) exige que al eliminar una fuente se borren sus noticias; la v1 solo la desactivaba y dejaba abierta la nota de diseño. Decisión de la PO del 2026-11-29. |
 | HU-RSS-005-v2 | v1 | 2026-11-29 | Creación. `DELETE /sources/{id}` mantiene la baja lógica y borra las noticias de la fuente y sus coincidencias; `PATCH activo=false` sigue siendo solo una pausa. Botón "Eliminar" con confirmación en el panel. Contrato v1.10.0. 5 escenarios. |
 | HU-RSS-011 | v1 | 2026-11-29 | Creación. Historial de ejecuciones de captura (`GET /captures`, tabla `ejecuciones_captura`, migración `f9c3b1d7a2e6`) y fecha y hora de captura en cada noticia. Origen: checklist de validación funcional, punto 7 (PARCIAL). Contrato v1.10.0. 7 escenarios. |
+| HU-RSS-009-v2 | v1 (dataset v3.0 y v3.1) | 2026-11-29 | Decisión de la PO: más fuentes en Asia, África y Oceanía (v3.0) y medios conocidos de Chile, México, Brasil, Reino Unido y Francia (v3.1). El dataset (`Dataset-fuentes-RSS-seed-HU-RSS-009.md` v3.1) pasa de 20 a 70 fuentes en 34 canales, con 50 feeds verificados el 2026-11-29 desde el contenedor de la API. No cambian los criterios de aceptación: la carga sigue siendo idempotente y cubre los 5 continentes. |
  
 ---
  
