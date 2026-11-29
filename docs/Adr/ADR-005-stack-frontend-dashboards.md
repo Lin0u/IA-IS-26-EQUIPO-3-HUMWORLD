@@ -2,9 +2,9 @@
 
 ## Estado
 
-**Propuesto** — pendiente de revisión y ratificación del equipo, análogo al proceso seguido con ADR-002, ADR-003 y ADR-004.
+**Aceptado** — ratificado por el equipo el 2026-11-28.
 
-Antecedentes de aprobación informal, que este ADR formaliza pero no sustituye: la líder del equipo dio el visto bueno por chat al uso de React, Leaflet y Chart.js (2026-10-02), y el responsable de DevOps aceptó la carpeta `frontend/` en la raíz del repositorio (2026-10-03). Ninguna de las dos conversaciones constituye una ratificación formal de este documento.
+Antecedentes: la líder del equipo dio el visto bueno por chat al uso de React, Leaflet y Chart.js (2026-10-02), y el responsable de DevOps aceptó la carpeta `frontend/` en la raíz del repositorio (2026-10-03). La ratificación formal del ADR se registró el 2026-11-28.
 
 ---
 
@@ -161,7 +161,7 @@ Usar un framework de estilos utilitario o una librería de componentes prefabric
 - **Pruebas del frontend sin herramienta definida.** Mientras no se ratifique la herramienta de pruebas (sección 11 de la Decisión), ninguna historia de EPIC-DASH puede cumplir la Definition of Done (cobertura ≥ 80%).
 - **Dependencia de servicios externos sin acuerdo de servicio.** El servidor público de teselas de OpenStreetMap tiene una política de uso pensada para tráfico bajo y no garantiza disponibilidad; es adecuado para un prototipo académico, no para un uso intensivo. Google Fonts es una dependencia externa adicional que puede eliminarse alojando las tipografías en el propio proyecto.
 - **Riesgo de divergencia entre datos de ejemplo y contrato.** Dos de las tres vistas (HU-DASH-002 y HU-DASH-003-v2) se maquetaron sin contrato de API, suponiendo la forma de los datos. Cuando se creen los contratos de `/news` y `/dashboards`, esas vistas pueden requerir ajustes.
-- **Deuda técnica aceptada**, entendida como esfuerzo estimado de refactorización y no como conteo de defectos: (a) ausencia de tipos estáticos por usar JavaScript, que traslada a las pruebas la detección de errores de forma de datos; (b) navegación sin librería de enrutamiento, que deberá refactorizarse si el número de vistas crece con EPIC-ADMIN; (c) el dibujo de la carita de humor existe en dos formas (componente React y texto HTML para los marcadores de Leaflet), duplicación pequeña impuesta por la forma en que Leaflet recibe sus iconos.
+- **Deuda técnica aceptada**, entendida como esfuerzo estimado de refactorización y no como conteo de defectos: (a) ausencia de tipos estáticos por usar JavaScript, que traslada a las pruebas la detección de errores de forma de datos; (b) navegación sin librería de enrutamiento, que deberá refactorizarse si el número de vistas crece con EPIC-ADMIN.
 
 ### Sincronización requerida si este ADR se acepta
 
@@ -174,11 +174,11 @@ Usar un framework de estilos utilitario o una librería de componentes prefabric
 
 ## Implementación (2026-10)
 
-El stack decidido en este ADR está implementado en el código, sin cambios respecto de la Decisión. Nota de documentación añadida el 2026-10-29; no modifica el Contexto, la Decisión, las Alternativas ni el Estado (el paso de "Propuesto" a "Aceptado" sigue siendo una ratificación pendiente del equipo). Varias afirmaciones del Contexto y las Consecuencias describían el estado al momento de escribir el ADR (2026-10-03, maqueta con datos de ejemplo); su estado actual es:
+El stack decidido en este ADR está implementado en el código. El mapa elegido en ADR-005 fue sustituido por el globo D3 de ADR-006. El equipo ratificó formalmente este ADR el 2026-11-28. Varias afirmaciones del Contexto y las Consecuencias describían el estado al momento de escribir el ADR (2026-10-03, maqueta con datos de ejemplo); su estado actual es:
 
-- **Stack:** React 19 + Vite, Leaflet (`MapaHumor.jsx`) y Chart.js (`componentes/GraficoEvolucion.jsx`, que ya usa la serie temporal — el punto 5 decía "todavía no se usan"); CSS plano; acceso a datos vía `frontend/src/api/cliente.js` contra `/api/v1`. La carpeta `datos/*Ejemplo.js` dejó de ser el origen de producción: las vistas consumen la API real.
-- **Herramienta de pruebas (punto 11):** se implementó con Vitest + Testing Library, con pruebas en `frontend/src/` y cobertura ≥ 80% (`vite.config.js`). El equipo debe ratificar formalmente esta dependencia, que el ADR dejó "sin decidir".
-- **CI, CORS y Docker (Consecuencias negativas):** el pipeline ya tiene el job `test-frontend` encadenado por `needs` (`.github/workflows/ci.yml`), y el backend configura CORS en `src/app/main.py`. Quedan como puntos a confirmar por DevOps el servicio de Docker para servir el frontend y la inclusión de `frontend/src` en SonarQube.
+- **Stack:** React 19 + Vite, `d3-geo` + `world-atlas` + `topojson-client` para el globo SVG de `MapaHumor.jsx` (ADR-006), y Chart.js para la serie temporal; CSS plano; acceso a datos vía `frontend/src/api/cliente.js` contra `/api/v1`. Leaflet y `react-leaflet` siguen instalados, pero la vista del mapa ya no los usa. La carpeta `datos/*Ejemplo.js` dejó de ser el origen de producción: las vistas consumen la API real.
+- **Herramienta de pruebas (punto 11):** se implementó con Vitest + Testing Library, con pruebas en `frontend/src/` y cobertura ≥ 80% (`vite.config.js`); queda aceptada como parte de la ratificación de este ADR.
+- **CI, CORS, SonarQube y Docker (Consecuencias negativas):** el pipeline ya tiene el job `test-frontend` encadenado por `needs` (`.github/workflows/ci.yml`), el backend configura CORS en `src/app/main.py` y `sonar-project.properties` incluye frontend y su reporte LCOV. `docker-compose.yml` sigue definiendo solo MySQL y API; no hay servicio Docker para servir el frontend.
 - **Contratos:** `/news` ya tiene contrato (`docs/Contratos/contrato-noticias.openapi.yaml`), cerrando el "sigue por crear" de la sección de sincronización.
 
 ---
@@ -199,3 +199,5 @@ HU-DASH-001-v3, HU-DASH-002-v2, HU-DASH-003-v2 *(ver `HU-DASH-dashboards.md`)*; 
 | v1.3 | 2026-10-05 | Chart.js queda respaldado por una historia (gráfico de evolución temporal de HU-DASH-001-v3). Referencias actualizadas a HU-DASH-001-v3, HU-DASH-003-v2 y HU-SENT-008, y al nuevo `contrato-dashboards.openapi.yaml`. Sin cambios en el stack decidido ni en las Alternativas. |
 | v1.4 (editorial) | 2026-10-18 | Copia para el repositorio: se mantiene el número ADR-005 y las referencias de dos dígitos de `docs/Adr/`, dejando sin efecto la renumeración a tres dígitos de la v1.1. Sin cambios en la Decisión, las Alternativas ni las Consecuencias. |
 | v1.5 | 2026-10-29 | Se agrega la sección "Implementación (2026-10)" (rol Documentación), que registra que el stack está implementado (Chart.js en uso, Vitest, CORS, job `test-frontend`, contrato de `/news`). Se actualizan las referencias a las historias vigentes (HU-DASH-002-v2, HU-RSS-009-v2) en el texto vivo y se corrige el defecto editorial "Renumerado de ADR-005 a ADR-005" en la fila v1.1. Sin cambios en la Decisión, las Alternativas ni el Estado. |
+| v1.6 | 2026-11-28 | Sincroniza la nota de implementación con ADR-006 (globo D3), el uso actual de SonarQube y el estado de Docker; conserva el historial de la decisión original Leaflet. |
+| v1.7 | 2026-11-28 | Se registra la ratificación formal del ADR-005 por el equipo; incluye la selección de Vitest + Testing Library. |

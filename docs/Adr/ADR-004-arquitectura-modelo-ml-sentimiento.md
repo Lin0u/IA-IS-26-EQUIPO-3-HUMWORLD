@@ -61,7 +61,7 @@ Se elige **Google Gemini Embedding** como proveedor del servicio externo de gene
  
 ### 4. Umbral mínimo de datos de entrenamiento
  
-Se mantiene como **parámetro configurable del sistema** (no una cifra hardcodeada), y se fija un **valor propuesto, pendiente de ratificación formal del equipo**: **1.000 noticias evaluadas por diccionario.**
+Se mantiene como **parámetro configurable del sistema** (no una cifra hardcodeada), con el valor de **1.000 noticias evaluadas por diccionario**, ratificado por el equipo el 2026-11-28 y heredado en ADR-007.
  
 **Justificación del valor propuesto:** el equipo estimó ~50 fuentes RSS activas (ver `HU-RSS-009`). Con un volumen típico de 500-1.000 noticias/día para ese número de fuentes — heurística general de publicación de feeds de noticias, no un dato extraído del PDF ni de ningún documento fuente del proyecto —, el umbral de 1.000 noticias se alcanzaría en menos de una semana de captura real. Esto deja margen técnico de sobra: un regresor `Ridge` regularizado sobre embeddings no requiere mucho más que unos cientos de ejemplos para tener una base razonable, por lo que 1.000 prioriza además la **diversidad temporal/temática** (varios días de captura, no solo una ráfaga inicial) por sobre el volumen puro, sin obligar a esperar hasta el límite de Sprint 3 para el primer entrenamiento de prueba.
  

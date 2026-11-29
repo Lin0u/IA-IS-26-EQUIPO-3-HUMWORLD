@@ -1,7 +1,7 @@
 # Diagrama de Componentes — HumWorld (sistema completo)
 
 **Proyecto:** HumWorld — Equipo 3
-**Origen:** PDF de especificaciones, sección 4.7.3.c ("Documentación UML de diseño → Diagrama de componentes"). Arquitectura en capas en `docs/architecture.md` y `ADR-001`/`ADR-002`; motor de sentimiento en `ADR-003`/`ADR-004`; frontend en `ADR-005`.
+**Origen:** PDF de especificaciones, sección 4.7.3.c ("Documentación UML de diseño → Diagrama de componentes"). Arquitectura en capas en `docs/architecture.md` y `ADR-001`/`ADR-002`; motor de sentimiento en `ADR-003`/`ADR-007`; frontend en `ADR-005`/`ADR-006`.
 **Alcance:** componentes del sistema completo (las cuatro épicas), con los nombres de fichero reales del repositorio.
 **Estado:** refleja el código implementado en `src/app/` y `frontend/src/`.
 
@@ -13,7 +13,7 @@
 flowchart TB
     subgraph FE["Frontend — SPA React (frontend/src/, ADR-005)"]
         FEapp["App.jsx\n(menú y fecha elegida)"]
-        FEmapa["pantallas/MapaHumor.jsx\n+ GraficoEvolucion.jsx (HU-DASH-001-v3)"]
+        FEmapa["pantallas/MapaHumor.jsx (globo D3)\n+ GraficoEvolucion.jsx (HU-DASH-001-v4)"]
         FEnube["pantallas/NubePalabras.jsx (HU-DASH-003-v2)"]
         FEnoticias["pantallas/ListadoNoticias.jsx\n+ ExplicacionHumor.jsx (HU-DASH-002-v3)"]
         FEadmin["pantallas/Administracion.jsx\n+ admin/*Admin.jsx (HU-ADMIN-004)"]
@@ -63,13 +63,13 @@ flowchart TB
 
     subgraph SCHED["Scheduler interno (src/app/jobs/scheduler.py, APScheduler)"]
         Jcaptura["Job captura automática (HU-RSS-006)"]
-        Jbarrido["Job barrido de humor (HU-SENT-002-v3)"]
+        Jbarrido["Job barrido de humor (HU-SENT-002-v4)"]
         Jpurgado["Job purgado (HU-ADMIN-002)"]
     end
 
     subgraph PERSIST["Persistencia"]
         MySQL[("MySQL (Alembic)")]
-        Disco[["Disco / volumen Docker\n(.joblib, ADR-004)"]]
+        Disco[["Disco / volumen Docker\n(.joblib, ADR-007)"]]
     end
 
     subgraph EXT["Servicios externos"]
@@ -162,3 +162,4 @@ Todos los nombres de fichero de este diagrama existen en el repositorio: routers
 | v1.1 | 2026-11-11 | El frontend se desglosa por vista: mapa, nube, noticias con su explicación del humor, panel de administración y componentes de la guía visual (HU-ADMIN-004, HU-DASH-002-v3, HU-DASH-004). Se corrige la regla que decía que el frontend solo hacía `GET`: el panel de administración también escribe. |
 | v1.2 | 2026-11-12 | `GuiaPantalla.jsx` se reemplaza por `Ayuda.jsx` y `AyudaPasos.jsx` (HU-DASH-004-v2). Sin cambios en la arquitectura. |
 | v1.3 | 2026-11-17 | ADR-007: se retiran `embeddings_service.py` y el servicio externo Google Gemini Embedding; el modelo de ML es local (TF-IDF + Ridge). |
+| v1.4 | 2026-11-28 | Actualiza el globo D3 y las referencias vigentes al cálculo híbrido a HU-SENT-002-v4. |

@@ -1,15 +1,17 @@
-# Instrucciones de desarrollo para HumWorld — Módulo Captura RSS
+# Instrucciones de desarrollo para HumWorld — sistema completo
 
 Antes de proponer, diseñar, implementar o revisar:
 1. Lee docs/architecture.md.
-2. Lee docs/Adr/ADR-001-framework-api-backend.md y docs/Adr/ADR-002-relacion-composicion-canal-fuente.md.
+2. Lee los ADR vigentes relacionados con la tarea (ADR-001 a ADR-007).
 3. Lee los artefactos OpenSpec del cambio.
 4. Comprueba que la petición no contradice la arquitectura ni los ADR vigentes.
 5. Si existe una contradicción, detente e informa antes de modificar código.
 
 ## Arquitectura obligatoria
 - Python 3.11+, FastAPI, SQLAlchemy 2.x + Alembic sobre MySQL, Pydantic v2.
-- httpx async + feedparser para RSS; APScheduler para el cron interno.
+- httpx async + feedparser para RSS; APScheduler para los jobs internos.
+- spaCy para lematización/detección de idioma; scikit-learn + joblib para ML local TF-IDF + Ridge.
+- Frontend React + Vite, Chart.js y globo D3 (`d3-geo`, `world-atlas`, `topojson-client`); pruebas con Vitest + Testing Library.
 - Separar API (routers), Servicios (lógica de negocio) y Repositorios
   (acceso a datos).
 - Los routers no acceden a MySQL ni contienen SQL.
@@ -17,6 +19,9 @@ Antes de proponer, diseñar, implementar o revisar:
 - Toda llamada a una fuente RSS externa aplica Timeout explícito, Retry
   acotado con backoff exponencial y Circuit Breaker por fuente (ADR-002).
   Nunca reintentos infinitos.
+- El modelo ML es local y no llama a Gemini ni a otro servicio externo;
+  mantener timeout de predicción y fallback al diccionario.
+- No borrar ni sustituir registros históricos de ADR o historias deprecadas.
 - Los listados paginados (GET /channels, GET /sources) devuelven un
   objeto con `items`, `pagina`, `tamanio_pagina` y `total` (tamaño de
   página por defecto 10, máximo 50) — convención acordada por el equipo
@@ -33,9 +38,9 @@ Antes de proponer, diseñar, implementar o revisar:
 ## Desarrollo con OpenSpec
 - No implementar sin especificación revisada.
 - Seguir proposal.md, spec.md, design.md y tasks.md.
-- El incremento actual incluye HU-SENT-001, HU-SENT-002-v2 y HU-SENT-003
-  además de las historias HU-RSS-* aprobadas; las demás HU-SENT-* quedan
-  fuera, salvo campos estrictamente necesarios para estas historias.
+- El repositorio implementa EPIC-RSS, EPIC-SENT, EPIC-DASH y EPIC-ADMIN.
+- Cada cambio debe especificar sus historias aprobadas y su alcance; no asumir
+  que se limita a Sprint 1 ni incorporar historias no aprobadas.
 - No añadir funcionalidades fuera del alcance aprobado.
 - No cambiar la especificación sin informar al equipo.
 - Marcar tareas solo después de verificarlas.
@@ -45,6 +50,6 @@ Antes de proponer, diseñar, implementar o revisar:
   y ejecutar pytest.
 - Cobertura de pruebas ≥80%, verificada en GitHub Actions.
 - Utilizar códigos HTTP coherentes con
-  contrato-canales-fuentes-rss.openapi.yaml.
+  los contratos OpenAPI vigentes de `docs/Contratos/`.
 - No exponer trazas internas al usuario.
 - SonarQube sin issues críticos.

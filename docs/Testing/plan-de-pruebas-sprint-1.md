@@ -218,7 +218,7 @@ lugar de sembrar datos directamente en la base de datos de prueba.
 | Criterio de la DoD (sección 14 / Paso 5) | Estado |
 |---|---|
 | Pruebas unitarias con mocks/stubs para dependencias externas | Cumplido (mocks disponibles vía `respx`; sin llamadas reales) |
-| Cobertura ≥ 80%, verificada en GitHub Actions | Cumplido en local (95.90%); pendiente de confirmación en CI (ver sección 9) |
+| Cobertura ≥ 80%, verificada en GitHub Actions | Cumplido: job backend de CI en PR #37 pasó con `--cov-fail-under=80` (2026-11-28); cobertura local histórica 95.90% |
 | Códigos HTTP coherentes con el contrato OpenAPI | Cumplido (pruebas de contrato por endpoint) |
 | Swagger/OpenAPI actualizado | Cumplido (verificado por las pruebas `test_openapi_*`) |
 | No exponer trazas internas | Cumplido (respuestas de error con `{codigo, mensaje}`) |

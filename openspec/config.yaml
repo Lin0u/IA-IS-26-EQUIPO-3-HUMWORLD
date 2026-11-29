@@ -6,77 +6,68 @@ githubCopilot:
 context: |
   Proyecto: HumWorld — Equipo 3.
   Objetivo:
-    Sistema que analiza noticias en tiempo real capturadas vía RSS
-    para calcular y actualizar el "estado de ánimo" del mundo mediante
-    análisis de sentimiento. Este contexto cubre el módulo de Captura
-    RSS (Sprint 1 / EPIC-RSS).
+    Sistema completo que captura noticias mediante RSS, calcula su humor con
+    un método de diccionario y un modelo ML local opcional, y presenta los
+    resultados en dashboards y herramientas de administración. El repositorio
+    cubre EPIC-RSS, EPIC-SENT, EPIC-DASH y EPIC-ADMIN.
   Arquitectura oficial:
-    Consultar docs/architecture.md, docs/Adr/ADR-001-framework-api-backend.md y
-    docs/Adr/ADR-002-relacion-composicion-canal-fuente.md antes de proponer, diseñar o
-    implementar cualquier cambio.
+    Consultar docs/architecture.md y los ADR vigentes relacionados con el cambio
+    antes de proponer, diseñar o implementar. Revisar como fuentes principales
+    ADR-001 (FastAPI), ADR-002 (relación y captura RSS), ADR-003 (algoritmo de
+    diccionario), ADR-004 (decisiones de ML aún vigentes), ADR-005/006 (frontend
+    y mapa D3) y ADR-007 (TF-IDF + Ridge local).
   Tecnologías aprobadas:
     - Python 3.11 o superior.
     - FastAPI para la API REST.
     - SQLAlchemy 2.x + Alembic, sobre MySQL.
     - Pydantic v2 para validación y serialización.
     - httpx (async) + feedparser para el consumo de feeds RSS/Atom.
-    - APScheduler para el cron interno de captura.
+    - APScheduler para los jobs internos de captura, recálculo de humor y purgado.
+    - spaCy para lematización/detección de idioma; scikit-learn + joblib para
+      el modelo local TF-IDF + Ridge.
+    - React + Vite, Chart.js, d3-geo, world-atlas y topojson-client para el
+      frontend y el globo cartográfico.
     - pytest + pytest-asyncio + pytest-cov + respx/responses para pruebas.
-  Componentes:
-    - API FastAPI (routers).
-    - Capa de servicios (lógica de negocio y patrones de resiliencia).
-    - Capa de repositorios (SQLAlchemy sobre MySQL).
-  Organización prevista:
-    - app/main.py contiene la aplicación FastAPI y el registro de routers.
-    - app/api/ contiene los routers (channels, sources, captures).
-    - app/services/ contiene la lógica de negocio.
-    - app/repositories/ contiene el acceso a datos (SQLAlchemy).
-    - tests/ contiene las pruebas automatizadas.
+    - Vitest + Testing Library para pruebas del frontend.
+  Organización actual:
+    - src/app/main.py contiene FastAPI, middleware y registro de routers.
+    - src/app/routers/, services/, repositories/, models/, schemas/ y jobs/
+      separan API, negocio, datos y tareas programadas.
+    - src/tests/ contiene las pruebas backend; frontend/src/ contiene la SPA
+      y sus pruebas.
+    - alembic/ contiene las migraciones; src/scripts/ contiene utilidades y seeds.
   Reglas arquitectónicas:
     - Los routers no pueden acceder directamente a MySQL.
     - Las sentencias de acceso a datos deben estar únicamente en
-      app/repositories/.
-    - app/api/ no debe contener SQL ni lógica de negocio.
+      src/app/repositories/.
+    - src/app/routers/ no debe contener SQL ni lógica de negocio.
+    - Los servicios no dependen de FastAPI.
     - Todo llamado a una fuente RSS externa debe aplicar Timeout
       explícito, Retry acotado con backoff exponencial y Circuit Breaker
       por fuente (ver ADR-002, sección 3). Nunca reintentos infinitos.
+    - El modelo de ML es local (TF-IDF + Ridge); no depende de Gemini ni de
+      otro servicio remoto. La predicción conserva timeout y fallback a diccionario.
     - No añadir nuevas tecnologías o dependencias sin aprobación humana.
-    - Mantener el desarrollo limitado a las historias aprobadas HU-RSS-* y
-      HU-SENT-001/HU-SENT-002-v2/HU-SENT-003 para este incremento; las demás
-      HU-SENT quedan fuera, salvo campos estrictamente necesarios para estas
-      historias.
-    - Cada historia debe incluir pruebas automatizadas con mocks para
-      llamadas HTTP externas.
+    - Cada cambio debe limitarse a las historias aprobadas para ese cambio; no
+      usar un alcance fijo de Sprint 1 ni incluir historias no aprobadas.
+    - Añadir pruebas para el comportamiento nuevo; aislar feeds RSS y otros
+      servicios HTTP externos con mocks.
     - Utilizar los términos CanalNoticias y FuenteRSS para las entidades
       gestionadas (no "canal"/"fuente" a secas en el código).
     - El actor de las historias de administración es "administrador del
       sistema".
-    - Los listados paginados (GET /channels, GET /sources) devuelven un
-      objeto con items/pagina/tamanio_pagina/total (default 10, máximo 50).
-  Alcance del incremento actual (HU-RSS-001 + HU-RSS-010 + HU-SENT-001 + HU-SENT-002-v2 + HU-SENT-003):
-    - Dar de alta canales de noticias.
-    - Consultar y listar canales de noticias (con filtro opcional por
-      continente).
-    - Gestionar el CRUD del diccionario de términos de sentimiento,
-      exclusivamente conforme a HU-SENT-001.
-    - Calcular el humor tras cada captura: usar ML si existe un modelo
-      activo y, en otro caso o ante fallo/timeout, usar diccionario conforme
-      a HU-SENT-002-v2.
-    - Ejecutar el barrido periódico de respaldo definido por HU-SENT-002-v2
-      para noticias cuyo valor_humor permanezca NULL.
-    - Persistir junto a Noticia el resultado de humor, método de cálculo y
-      polarización conforme a HU-SENT-003.
-    - Conservar los datos en MySQL.
+    - Los listados paginados de GET /channels y GET /sources devuelven
+      items/pagina/tamanio_pagina/total; tamaño por defecto 10 y máximo 50.
+    - No introducir otro formato de paginación sin aprobación del equipo.
+  Alcance:
+    - El producto implementado comprende las cuatro épicas y sus historias
+      vigentes documentadas en docs/Backlog/, contratos y ADR.
+    - Cada cambio OpenSpec debe fijar su propio alcance y listar explícitamente
+      historias incluidas y excluidas; el contexto no autoriza funcionalidades
+      fuera de la especificación revisada.
   Fuera del alcance:
-    - Modificación y eliminación de canales de noticias.
-    - Gestión de fuentes RSS (HU-RSS-002 a HU-RSS-005 — incrementos
-      posteriores).
-    - Cron de captura, configuración de periodicidad y captura manual
-      (HU-RSS-006 a HU-RSS-008).
-    - Las demás historias de análisis de sentimiento (HU-SENT-004 a
-      HU-SENT-007), dashboard y purgado, salvo campos estrictamente
-      necesarios para HU-SENT-001, HU-SENT-002-v2 y HU-SENT-003.
     - Autenticación y autorización.
+    - Cambios de requisitos o estados de ratificación no aprobados por el equipo.
 rules:
   proposal:
     - Indicar con claridad el objetivo y el alcance del cambio.
@@ -94,7 +85,7 @@ rules:
   design:
     - Leer y respetar docs/architecture.md y los ADR vigentes.
     - Explicar la participación de la capa API, Servicios y Repositorios.
-    - Mantener el acceso a datos únicamente en app/repositories/.
+    - Mantener el acceso a datos únicamente en src/app/repositories/.
     - Identificar los ficheros que deberán crearse o modificarse.
     - No introducir componentes, capas, tecnologías o dependencias
       adicionales.
@@ -104,7 +95,8 @@ rules:
     - Organizar las tareas por componente o fichero.
     - Dividir la implementación en tareas pequeñas y verificables.
     - Incluir las tareas necesarias para las pruebas automatizadas.
-    - Incluir la ejecución final de pytest (con cobertura ≥80%).
+    - Incluir las pruebas backend y frontend pertinentes y la comprobación de
+      cobertura exigida por CI (backend ≥80%).
     - Incluir una comprobación final de conformidad con docs/architecture.md.
     - No añadir tareas que estén fuera del alcance aprobado.
 operations:
@@ -114,16 +106,17 @@ operations:
       - Leer todos los artefactos OpenSpec del cambio.
       - Implementar únicamente las tareas aprobadas.
       - Mantener la separación entre API, Servicios y Repositorios.
-      - Mantener todas las sentencias de acceso a datos en app/repositories/.
+      - Mantener todas las sentencias de acceso a datos en src/app/repositories/.
       - No incorporar tecnologías ni dependencias nuevas.
-      - Ejecutar pytest después de implementar el cambio.
+      - Ejecutar las pruebas pertinentes después de implementar el cambio
+        (pytest en backend; lint/tests/cobertura en frontend si corresponde).
       - No marcar una tarea como completada sin verificarla.
       - Detener la implementación si la especificación contradice la arquitectura.
   archive:
     guidance:
       - Comprobar que la implementación respeta docs/architecture.md.
       - Confirmar que todas las tareas aprobadas están completadas.
-      - Confirmar que pytest se ejecuta correctamente con cobertura ≥80%.
+      - Confirmar que pasan las pruebas pertinentes y la cobertura exigida por CI.
       - Comprobar que no se han añadido funcionalidades fuera del alcance.
       - Resumir el resultado de la implementación antes de archivar.
  

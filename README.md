@@ -11,7 +11,7 @@ HumWorld captura noticias desde feeds RSS, calcula su "humor" (análisis de sent
 | Dashboards | Mapa, gráfico de evolución, nube de palabras, noticias con la explicación de su humor y ayudas "?" (frontend React) | HU-DASH-001 a 004 |
 | Administración | Panel unificado, parámetros generales (`/config`), purgado automático y manual | HU-ADMIN-001 a 004 |
 
-Documentación: historias en `docs/Backlog`, decisiones en `docs/Adr` (ADR-001 a ADR-005), contratos OpenAPI en `docs/Contratos`, diagramas en `docs/UML`.
+Documentación: historias en `docs/Backlog`, decisiones en `docs/Adr` (ADR-001 a ADR-007), contratos OpenAPI en `docs/Contratos`, diagramas en `docs/UML`.
 
 ## Requisitos
 
@@ -82,7 +82,7 @@ Recién levantado, el sistema no tiene noticias: la primera captura automática 
 # Backend (SQLite en memoria; sin MySQL, Docker ni red)
 cd src
 pip install -r requirements.txt
-pytest --cov=app --cov-fail-under=80
+pytest --cov=app --cov=scripts --cov-fail-under=80
 
 # Frontend (Vitest + Testing Library; la API se simula)
 cd frontend

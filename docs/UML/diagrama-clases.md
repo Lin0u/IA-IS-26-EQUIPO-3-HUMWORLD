@@ -2,7 +2,7 @@
 
 **Proyecto:** HumWorld — Equipo 3
 **Origen:** PDF de especificaciones, sección 4.7.3.b ("Documentación UML de diseño → Modelo Entidad/Relación o diagrama de clases").
-**Alcance:** modelo de datos completo del sistema, cubriendo las cuatro épicas (EPIC-RSS, EPIC-SENT, EPIC-DASH, EPIC-ADMIN). Decisiones de modelado en `ADR-002` (composición CanalNoticias→FuenteRSS), `ADR-003` (algoritmo de sentimiento) y `ADR-004` (modelo de ML).
+**Alcance:** modelo de datos completo del sistema, cubriendo las cuatro épicas (EPIC-RSS, EPIC-SENT, EPIC-DASH, EPIC-ADMIN). Decisiones de modelado en `ADR-002` (composición CanalNoticias→FuenteRSS), `ADR-003` (algoritmo de sentimiento) y `ADR-007` (modelo de ML local; reemplaza parte de ADR-004).
 **Formato elegido:** diagrama de clases UML (el PDF ofrece E/R y clases como equivalentes); permite expresar directamente composición y agregación, que `ADR-002` exige modelar.
 **Estado:** refleja el código implementado en `src/app/models/` y las migraciones de `alembic/versions/`.
 
@@ -69,6 +69,8 @@ classDiagram
         +string ruta_archivo
         +string modelo_embeddings_usado
         +float mae_evaluacion
+        +int cantidad_noticias
+        +float mae_referencia
         +datetime fecha_entrenamiento
         +bool activo
     }
@@ -105,7 +107,7 @@ classDiagram
 - **EPIC-ADMIN:** `Configuracion` (parámetros clave-valor: periodicidad del cron y caducidad de noticias).
 - **EPIC-DASH:** no introduce entidades propias; consume agregaciones sobre `Noticia`, `CanalNoticias` y `CoincidenciaTermino`.
 
-## Justificación de las relaciones (ver ADR-002, ADR-003, ADR-004)
+## Justificación de las relaciones (ver ADR-002, ADR-003, ADR-007)
 
 - **`CanalNoticias` ◆── `FuenteRSS` (Composición):** una `FuenteRSS` no tiene existencia independiente de su `CanalNoticias`. Coherente con la sección 8 del proyecto (usa este par como caso de referencia de composición) y con el código (`app/models/canal.py`, `cascade="all, delete-orphan"`).
 - **`FuenteRSS` ── `Noticia` (Agregación):** una `Noticia` capturada tiene valor analítico propio e independiente del ciclo de vida de su fuente. `FuenteRSS.noticias` (`app/models/fuente.py`) **no** declara cascade de borrado, lo que la hace agregación y no composición. La política exacta de borrado de `Noticia` queda como punto abierto pendiente de validación del equipo (ver `ADR-002`, "Negativas y deuda aceptada", y la nota de diseño de HU-RSS-005); que HU-RSS-005 use *soft delete* (`activo=false`) en `FuenteRSS` es una decisión de la capa de servicio y no cierra esa pregunta. Este diagrama documenta el estado actual del código.
@@ -117,11 +119,11 @@ classDiagram
 
 ## Notas de los campos de sentimiento en `Noticia`
 
-- **`valor_humor`** (float, nullable): promedio de los valores de los términos únicos coincidentes (ADR-003, HU-SENT-007-v3); NULL si no hubo términos evaluables.
-- **`metodo_calculo`** (`"diccionario"` | `"ml"` | NULL): NULL = la noticia aún no fue procesada; es la marca que usa el barrido de respaldo (HU-SENT-002-v3), no `valor_humor` (que también es NULL cuando hubo 0 coincidencias).
+- **`valor_humor`** (float, nullable): promedio de los valores de los términos únicos coincidentes (ADR-003, HU-SENT-007-v4); NULL si no hubo términos evaluables.
+- **`metodo_calculo`** (`"diccionario"` | `"ml"` | NULL): NULL = la noticia aún no fue procesada; es la marca que usa el barrido de respaldo (HU-SENT-002-v4), no `valor_humor` (que también es NULL cuando hubo 0 coincidencias).
 - **`cantidad_terminos_evaluados`** (int): términos únicos del diccionario que coincidieron (divisor `n` del promedio).
 - **`polarizacion_terminos`** (float, nullable): desviación estándar poblacional de los valores de los términos coincidentes (HU-SENT-003, migración `a7c3e9b5d1f4`); NULL si no hubo términos, 0.0 con un solo término.
-- **`modelo_sentimiento_id`** (int, nullable): versión del modelo usada cuando `metodo_calculo="ml"` (HU-SENT-006, migración `d8b2f6a4c7e3`).
+- **`modelo_sentimiento_id`** (int, nullable): versión del modelo usada cuando `metodo_calculo="ml"` (HU-SENT-006-v2, migración `d8b2f6a4c7e3`).
 - **`motivo_exclusion`** (`"minimo_terminos"` | `"palabra_exclusion"` | NULL): por qué la noticia quedó sin humor aunque se evaluó (HU-SENT-007-v4, HU-SENT-009, migración `a9d3f1c7e5b2`). NULL si tiene humor o si no tiene ningún término.
 
 **`PalabraExclusion`** (tabla `palabras_exclusion`, HU-SENT-009): palabra o frase que, si aparece completa en el título, deja la noticia fuera del cálculo de humor. Entidad independiente, sin relación persistida con `Noticia`: la regla se aplica al calcular y el resultado queda en `Noticia.motivo_exclusion`. El mínimo de términos (HU-SENT-007-v4) se guarda en `Configuracion` con la clave `minimo_terminos_humor`.
@@ -146,3 +148,4 @@ classDiagram
 | v1.0 | 2026-09-02 | Creación como modelo de EPIC-RSS (CanalNoticias, FuenteRSS, Noticia, EstadoCircuitBreaker). |
 | v2.0 | 2026-10-29 | Consolidación en el modelo del sistema completo (rol Documentación): se integran las entidades de EPIC-SENT (TerminoDiccionario, CoincidenciaTermino, ModeloSentimiento y la extensión de Noticia) antes en `diagrama-clases-sentimiento.md`, y se agrega `Configuracion` (EPIC-ADMIN). Fiel al código y las migraciones. Reemplaza y absorbe a `diagrama-clases-sentimiento.md`. |
 | v2.1 | 2026-11-11 | Se agrega `PalabraExclusion` (HU-SENT-009) y el atributo `Noticia.motivo_exclusion` (HU-SENT-007-v4, HU-SENT-009). |
+| v2.2 | 2026-11-28 | Agrega `cantidad_noticias` y `mae_referencia` a `ModeloSentimiento` (HU-SENT-010) y sincroniza referencias activas a HU-SENT-002-v4, HU-SENT-006-v2 y HU-SENT-007-v4. |

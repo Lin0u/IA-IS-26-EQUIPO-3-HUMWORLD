@@ -17,7 +17,7 @@
 ### Documentación en `/docs`
 - [ ] Lista formal de requisitos: `docs/Backlog/Requisitos.md`.
 - [ ] Backlog de historias de usuario: `docs/Backlog/` (HU-RSS, HU-SENT, HU-DASH, HU-ADMIN y datasets).
-- [ ] Decisiones de arquitectura (ADR): `docs/Adr/ADR-001` a `ADR-005`.
+- [ ] Decisiones de arquitectura (ADR): `docs/Adr/ADR-001` a `ADR-007`.
 - [ ] Documentación UML: `docs/UML/` (casos de uso, clases, componentes).
 - [ ] Documento de arquitectura: `docs/architecture.md`.
 - [ ] Planificación y sprints: `docs/Planificación/` (entregables de P3 + `Sprints-ejecutados.md`).
@@ -50,6 +50,7 @@
 
 ## 2. Verificaciones previas a generar el `.tgz`
 
+- [x] Ratificación de arquitectura documentada: ADR-001, ADR-002, ADR-003, ADR-005, ADR-006 y ADR-007 aceptados; ADR-004 parcialmente deprecado.
 - [ ] Todo el trabajo está integrado en la rama `main`.
 - [ ] El pipeline de CI (`.github/workflows/ci.yml`) está en verde en el último commit de `main` (jobs `test`, `test-frontend`, `sonarqube`, `build-and-deploy`).
 - [ ] El README principal se puede seguir al pie de la letra en una máquina limpia. **Pendiente del equipo:** validación real en un equipo limpio.
@@ -90,3 +91,4 @@ tar --exclude='.git' --exclude='**/node_modules' --exclude='**/__pycache__' \
 | Versión | Fecha | Motivo del cambio |
 |---|---|---|
 | v1.0 | 2026-10-29 | Creación. Checklist del entregable `EQUIPO_HUMWORLD.tgz` según §9, con ítems referenciando rutas reales del repositorio, verificaciones previas, acceso del profesor y pasos de generación/subida. |
+| v1.1 | 2026-11-28 | Registra la ratificación del equipo para ADR-003, ADR-005, ADR-006 y ADR-007 y sus estados sincronizados. |
