@@ -193,6 +193,16 @@ export function cambiarEstadoFuente(id, activo) {
   return solicitar(`/sources/${id}`, { metodo: 'PATCH', cuerpo: { activo } })
 }
 
+// GET /captures (HU-RSS-011): historial de ejecuciones de captura, la más reciente primero.
+export function obtenerEjecucionesCaptura({ limite = 10 } = {}) {
+  return obtenerJson(`/captures?limite=${limite}`)
+}
+
+// DELETE /sources/{id} (HU-RSS-005-v2): baja de la fuente y borrado de sus noticias.
+export function eliminarFuente(id) {
+  return solicitar(`/sources/${id}`, { metodo: 'DELETE' })
+}
+
 // POST /sources/{id}/captures (HU-RSS-008): captura manual de una fuente.
 export function capturarFuente(id) {
   return solicitar(`/sources/${id}/captures`, { metodo: 'POST', timeoutMs: TIMEOUT_LARGO_MS })

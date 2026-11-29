@@ -44,6 +44,10 @@ describe('ListadoNoticias', () => {
     expect(within(primera).getByText('-4.5')).toHaveClass('texto-negativo')
     expect(within(primera).getByText('Medio de Chile, América')).toBeInTheDocument()
     expect(within(primera).getByText('Política')).toBeInTheDocument()
+    // HU-RSS-011: fecha y hora de captura (fecha_registro), además de la de publicación.
+    expect(within(primera).getByTitle('Fecha y hora en que HumWorld capturó la noticia')).toHaveTextContent(
+      /^Capturada \d{2}-\d{2}-2026, \d{2}:\d{2}/,
+    )
 
     const segunda = screen.getByRole('link', { name: 'Noticia 2' }).closest('li')
     expect(within(segunda).getByText('Medio de América')).toBeInTheDocument()

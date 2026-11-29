@@ -2,7 +2,8 @@
 Router: /api/v1/news
 
 Origina en: HU-DASH-002-v2 (listado de noticias más influyentes) y
-HU-ADMIN-003 (purgado manual, DELETE).
+HU-ADMIN-003 (purgado manual, DELETE) y HU-ADMIN-005 (eliminar una
+noticia, DELETE /news/{id}).
 Contrato: contrato-noticias.openapi.yaml. PDF §10.2: "/news: GET (lista,
 detalle, filtros, influyentes), DELETE".
 """
@@ -10,7 +11,7 @@ from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Path, Query
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -26,7 +27,12 @@ from app.schemas.noticia import (
     ResultadoPurgado,
     SignoHumor,
 )
-from app.services.noticia_consulta_service import estadisticas_noticias, listar_noticias, obtener_noticia
+from app.services.noticia_consulta_service import (
+    eliminar_noticia,
+    estadisticas_noticias,
+    listar_noticias,
+    obtener_noticia,
+)
 from app.services.purgado_service import purgar_anteriores_a, purgar_por_caducidad
 
 router = APIRouter(prefix="/news", tags=["news"])
@@ -100,3 +106,14 @@ def detalle(noticia_id: int = Path(ge=1), db: Session = Depends(get_db)):
     except NoticiaNotFoundError:
         cuerpo = Error(codigo="NOTICIA_NO_ENCONTRADA", mensaje="La noticia indicada no existe.")
         return JSONResponse(status_code=404, content=cuerpo.model_dump(exclude_none=True))
+
+
+@router.delete("/{noticia_id}", status_code=204, responses={404: {"model": Error}})
+def eliminar(noticia_id: int = Path(ge=1), db: Session = Depends(get_db)):
+    """Elimina una noticia y sus coincidencias (HU-ADMIN-005). 204 sin cuerpo."""
+    try:
+        eliminar_noticia(db, noticia_id)
+    except NoticiaNotFoundError:
+        cuerpo = Error(codigo="NOTICIA_NO_ENCONTRADA", mensaje="La noticia indicada no existe.")
+        return JSONResponse(status_code=404, content=cuerpo.model_dump(exclude_none=True))
+    return Response(status_code=204)

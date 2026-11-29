@@ -85,6 +85,16 @@ classDiagram
         +int valor
     }
 
+    class EjecucionCaptura {
+        +int id
+        +string origen
+        +datetime fecha_inicio
+        +datetime fecha_fin
+        +int fuentes_consultadas
+        +int fuentes_con_error
+        +int noticias_nuevas
+    }
+
     class EstadoCircuitBreaker {
         <<enumeration>>
         CERRADO
@@ -93,7 +103,7 @@ classDiagram
     }
 
     CanalNoticias "1" *-- "0..*" FuenteRSS : composición
-    FuenteRSS "1" o-- "0..*" Noticia : agregación
+    FuenteRSS "1" *-- "0..*" Noticia : composición (HU-RSS-005-v2)
     FuenteRSS --> EstadoCircuitBreaker : usa
     Noticia "1" *-- "0..*" CoincidenciaTermino : composición
     TerminoDiccionario "1" <-- "0..*" CoincidenciaTermino : referencia
@@ -102,7 +112,7 @@ classDiagram
 
 ## Entidades por épica
 
-- **EPIC-RSS:** `CanalNoticias`, `FuenteRSS` (con el enum `EstadoCircuitBreaker`), `Noticia` (campos base de captura).
+- **EPIC-RSS:** `CanalNoticias`, `FuenteRSS` (con el enum `EstadoCircuitBreaker`), `Noticia` (campos base de captura) y `EjecucionCaptura` (historial de capturas, HU-RSS-011; entidad independiente, sin relaciones persistidas).
 - **EPIC-SENT:** extensión de `Noticia` (`valor_humor`, `metodo_calculo`, `cantidad_terminos_evaluados`, `polarizacion_terminos`, `modelo_sentimiento_id`), `TerminoDiccionario`, `CoincidenciaTermino` (tabla `noticia_termino`) y `ModeloSentimiento`.
 - **EPIC-ADMIN:** `Configuracion` (parámetros clave-valor: periodicidad del cron y caducidad de noticias).
 - **EPIC-DASH:** no introduce entidades propias; consume agregaciones sobre `Noticia`, `CanalNoticias` y `CoincidenciaTermino`.
@@ -110,7 +120,7 @@ classDiagram
 ## Justificación de las relaciones (ver ADR-002, ADR-003, ADR-007)
 
 - **`CanalNoticias` ◆── `FuenteRSS` (Composición):** una `FuenteRSS` no tiene existencia independiente de su `CanalNoticias`. Coherente con la sección 8 del proyecto (usa este par como caso de referencia de composición) y con el código (`app/models/canal.py`, `cascade="all, delete-orphan"`).
-- **`FuenteRSS` ── `Noticia` (Agregación):** una `Noticia` capturada tiene valor analítico propio e independiente del ciclo de vida de su fuente. `FuenteRSS.noticias` (`app/models/fuente.py`) **no** declara cascade de borrado, lo que la hace agregación y no composición. La política exacta de borrado de `Noticia` queda como punto abierto pendiente de validación del equipo (ver `ADR-002`, "Negativas y deuda aceptada", y la nota de diseño de HU-RSS-005); que HU-RSS-005 use *soft delete* (`activo=false`) en `FuenteRSS` es una decisión de la capa de servicio y no cierra esa pregunta. Este diagrama documenta el estado actual del código.
+- **`FuenteRSS` ◆── `Noticia` (Composición, desde HU-RSS-005-v2):** hasta el 2026-11-29 era agregación, porque eliminar una fuente solo la desactivaba y sus noticias seguían existiendo. Con HU-RSS-005-v2 (decisión de la PO, checklist de validación punto 5), eliminar una fuente borra todas sus noticias, así que el ciclo de vida de la `Noticia` depende por completo de su fuente. La cascada se aplica en el repositorio (`FuenteRSSRepository.eliminar_logicamente`), no con `cascade` del ORM, porque la fila de la fuente se conserva con `activo=false` para auditoría. Desactivar con `PATCH` (HU-RSS-004) es solo una pausa y no borra noticias. Esto cierra el punto abierto de `ADR-002` ("Negativas y deuda aceptada").
 - **`Noticia` ◆── `CoincidenciaTermino` (Composición, HU-SENT-008):** una coincidencia no tiene sentido sin su noticia; al eliminarse la noticia (purgado) se eliminan sus coincidencias (`ON DELETE CASCADE`, migración `e5a1c7d3f9b2`).
 - **`TerminoDiccionario` ──< `CoincidenciaTermino` (Referencia, HU-SENT-008):** al eliminarse un término, sus coincidencias se borran en cascada. La tabla de unión `noticia_termino` (clave compuesta `noticia_id`+`termino_id`) alimenta la nube de palabras (HU-DASH-003-v2, `GET /api/v1/dashboards/word-cloud`): registra qué términos coincidieron en cada noticia sin reprocesar el texto en cada lectura.
 - **`ModeloSentimiento` ──o `Noticia` (Agregación):** una `Noticia` calculada con un modelo referencia su versión (`modelo_sentimiento_id`, nullable, `ON DELETE SET NULL`), pero ambos tienen ciclos de vida independientes: la noticia conserva su `valor_humor` aunque el modelo desaparezca, y un modelo recién entrenado puede existir con cero noticias.
@@ -138,6 +148,7 @@ classDiagram
 | `TerminoDiccionario` | `src/app/models/termino_diccionario.py` |
 | `CoincidenciaTermino` (`noticia_termino`) | `src/app/models/coincidencia_termino.py` |
 | `PalabraExclusion` (`palabras_exclusion`) | `src/app/models/palabra_exclusion.py` |
+| `EjecucionCaptura` (`ejecuciones_captura`) | `src/app/models/ejecucion_captura.py` |
 | `ModeloSentimiento` | `src/app/models/modelo_sentimiento.py` |
 | `Configuracion` | `src/app/models/configuracion.py` |
 

@@ -1,12 +1,21 @@
-"""Router para la captura manual de una o varias `FuenteRSS` (HU-RSS-008)."""
-from fastapi import APIRouter, Depends
+"""Router para la captura manual de una o varias `FuenteRSS` (HU-RSS-008) y el
+historial de ejecuciones de captura (HU-RSS-011)."""
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.exceptions import FuenteRSSInactiveError, FuenteRSSNotFoundError
 from app.schemas.common import Error
-from app.schemas.captura import ResultadoCaptura, SolicitudCapturaMultiple
+from app.schemas.captura import (
+    EjecucionCapturaRespuesta,
+    OrigenCaptura,
+    ResultadoCaptura,
+    SolicitudCapturaMultiple,
+)
+from app.services.ejecucion_captura_service import listar_ejecuciones
 from app.services.captura_service import (
     ejecutar_captura_manual_fuente,
     ejecutar_captura_manual_multiple,
@@ -48,3 +57,17 @@ async def disparar_captura_multiple(
 ):
     """Ejecuta síncronamente el lote, aislando el resultado por FuenteRSS."""
     return await ejecutar_captura_manual_multiple(payload.fuente_ids, db)
+
+
+@router.get(
+    "/captures",
+    response_model=list[EjecucionCapturaRespuesta],
+    responses={400: {"model": Error}},
+)
+def listar_ejecuciones_captura(
+    origen: Optional[OrigenCaptura] = Query(default=None, description="automatica o manual; sin valor, ambas."),
+    limite: int = Query(default=20, ge=1, le=100, description="Cantidad de ejecuciones, de la más reciente."),
+    db: Session = Depends(get_db),
+):
+    """Historial de ejecuciones de captura, la más reciente primero (HU-RSS-011)."""
+    return listar_ejecuciones(db, limite, origen.value if origen else None)

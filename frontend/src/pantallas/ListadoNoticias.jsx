@@ -14,6 +14,7 @@ import Ayuda from '../componentes/Ayuda.jsx'
 import AyudaPasos from '../componentes/AyudaPasos.jsx'
 import SelectorPais from '../componentes/SelectorPais.jsx'
 import '../componentes/GuiaVisual.css'
+import { formatoFechaHora } from '../utilidades/fechas.js'
 import { formatoHumor, tipoHumor } from '../utilidades/humor.js'
 import { nombreCategoria } from '../utilidades/iptc.js'
 import './ListadoNoticias.css'
@@ -167,7 +168,13 @@ export default function ListadoNoticias() {
                   {`Medio de ${noticia.pais ? `${noticia.pais}, ${noticia.continente}` : noticia.continente}`}
                 </span>
                 {noticia.categoria_iptc && <span>{nombreCategoria(noticia.categoria_iptc)}</span>}
-                <span>{formatoFecha(noticia.fecha_publicacion ?? noticia.fecha_registro)}</span>
+                <span title="Fecha de publicación del medio">
+                  {formatoFecha(noticia.fecha_publicacion ?? noticia.fecha_registro)}
+                </span>
+                {/* HU-RSS-011: fecha y hora en que HumWorld capturó la noticia (fecha_registro, UTC). */}
+                <span title="Fecha y hora en que HumWorld capturó la noticia">
+                  Capturada {formatoFechaHora(noticia.fecha_registro)}
+                </span>
               </div>
               <button
                 type="button"

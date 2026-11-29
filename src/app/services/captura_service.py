@@ -16,12 +16,14 @@ from app.exceptions import (
     FuenteRSSInactiveError,
     FuenteRSSNotFoundError,
 )
+from app.models.ejecucion_captura import ORIGEN_AUTOMATICA, ORIGEN_MANUAL
 from app.models.fuente import EstadoCircuitBreaker, FuenteRSS
 from app.models.noticia import Noticia
 from app.database import SessionLocal
 from app.repositories.fuentes import FuenteRSSRepository
 from app.repositories.noticias import NoticiaRepository
 from app.schemas.captura import EstadoResultadoCaptura, ResultadoCaptura
+from app.services.ejecucion_captura_service import ahora_utc, registrar_ejecucion
 from app.services.sentimiento_service import procesar_noticias
 
 logger = logging.getLogger(__name__)
@@ -402,15 +404,19 @@ async def ejecutar_captura_manual_fuente(
         raise FuenteRSSNotFoundError(fuente_id)
     if not fuente.activo:
         raise FuenteRSSInactiveError(fuente_id)
+    inicio = ahora_utc()
     # HU-RSS-008: la captura manual "fuerza" el intento aunque el circuito esté
     # abierto (feedback PO 2026-11-20).
-    return await ejecutar_captura(fuente_id, db, forzar=True)
+    resultado = await ejecutar_captura(fuente_id, db, forzar=True)
+    registrar_ejecucion(db, ORIGEN_MANUAL, inicio, [resultado])  # HU-RSS-011
+    return resultado
 
 
 async def ejecutar_captura_manual_multiple(
     fuente_ids: list[int], db: Session
 ) -> list[ResultadoCaptura]:
     """Captura el lote de forma aislada usando una única sesión de DB."""
+    inicio = ahora_utc()
     resultados: list[ResultadoCaptura] = []
     for fuente_id in fuente_ids:
         try:
@@ -427,6 +433,7 @@ async def ejecutar_captura_manual_multiple(
                     mensaje=type(exc).__name__,
                 )
             )
+    registrar_ejecucion(db, ORIGEN_MANUAL, inicio, resultados)  # HU-RSS-011
     return resultados
 
 
@@ -455,6 +462,13 @@ async def ejecutar_captura_multiple(
 async def ejecutar_captura_todas_las_activas(
     db: Session,
 ) -> list[ResultadoCaptura]:
-    """Recorre todas las fuentes activas para el cron automático."""
+    """Recorre todas las fuentes activas para el cron automático.
+
+    HU-RSS-011: deja registro de la ejecución (origen "automatica"), aunque no
+    haya fuentes activas, como evidencia de que el cron corrió.
+    """
+    inicio = ahora_utc()
     fuentes = FuenteRSSRepository().listar_activas(db)
-    return await ejecutar_captura_multiple([fuente.id for fuente in fuentes], db)
+    resultados = await ejecutar_captura_multiple([fuente.id for fuente in fuentes], db)
+    registrar_ejecucion(db, ORIGEN_AUTOMATICA, inicio, list(resultados))
+    return resultados

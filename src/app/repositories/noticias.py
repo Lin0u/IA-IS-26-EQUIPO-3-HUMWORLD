@@ -134,6 +134,30 @@ class NoticiaRepository:
             raise
         return resultado.rowcount
 
+    def eliminar_por_id(self, db: Session, noticia_id: int) -> bool:
+        """HU-ADMIN-005: borra una noticia y sus coincidencias (HU-SENT-008).
+
+        Devuelve False si la noticia no existe. Mismo borrado explícito de
+        noticia_termino que el purgado (no depende de ON DELETE CASCADE).
+        """
+        try:
+            db.execute(
+                delete(CoincidenciaTermino)
+                .where(CoincidenciaTermino.noticia_id == noticia_id)
+                .execution_options(synchronize_session=False)
+            )
+            borradas = db.execute(
+                delete(Noticia)
+                .where(Noticia.id == noticia_id)
+                .execution_options(synchronize_session=False)
+            ).rowcount
+            db.commit()
+        except SQLAlchemyError:
+            db.rollback()
+            raise
+        db.expire_all()
+        return borradas > 0
+
     def eliminar_registradas_antes_de(self, db: Session, limite: datetime) -> int:
         """Purgado (HU-ADMIN-002/003): borra las noticias con fecha_registro < limite.
 

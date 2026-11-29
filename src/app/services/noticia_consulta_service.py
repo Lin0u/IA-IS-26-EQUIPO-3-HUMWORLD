@@ -99,6 +99,14 @@ def obtener_noticia(
     return NoticiaDetalle(**_a_dict(fila), terminos=terminos)
 
 
+def eliminar_noticia(db: Session, noticia_id: int) -> None:
+    """HU-ADMIN-005: elimina una noticia; NoticiaNotFoundError si no existe."""
+    from app.repositories.noticias import NoticiaRepository
+
+    if not NoticiaRepository().eliminar_por_id(db, noticia_id):
+        raise NoticiaNotFoundError(noticia_id)
+
+
 def estadisticas_noticias(
     db: Session, repository: NoticiaConsultaRepository | None = None
 ) -> NoticiasEstadisticas:

@@ -21,7 +21,7 @@ info:
 
     Implementado en el backend (FastAPI) el 2026-10-19. Estado: Propuesto,
     pendiente de ratificación del equipo.
-  version: "1.4.0"
+  version: "1.5.0"
 servers:
   - url: /api/v1
     description: Base URL versionada (PDF, sección 10.3), misma convención que los demás contratos del proyecto.
@@ -201,6 +201,38 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NoticiaDetalle"
+        "404":
+          description: La noticia no existe (codigo NOTICIA_NO_ENCONTRADA).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+    delete:
+      tags: [news]
+      summary: Eliminar una noticia
+      description: >
+        Origina en HU-ADMIN-005 (checklist de validación funcional, punto 16;
+        PDF §10.2, "/news: ... DELETE"). Borra la noticia y sus coincidencias
+        término–noticia (HU-SENT-008). Una consulta posterior a GET /news/{id}
+        responde 404.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "204":
+          description: Noticia eliminada. Sin cuerpo.
+        "400":
+          description: Identificador inválido (por ejemplo, 0).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "404":
           description: La noticia no existe (codigo NOTICIA_NO_ENCONTRADA).
           content:
@@ -395,3 +427,5 @@ components:
 # v1.4.0 (2026-11-29): GET /news agrega el parámetro metodo (todos,
 #   diccionario, ml) para filtrar por metodo_calculo (HU-DASH-002-v4).
 #   Cambio compatible: el valor por defecto no filtra.
+# v1.5.0 (2026-11-29): se agrega DELETE /news/{id} (HU-ADMIN-005). Cambio
+#   compatible.

@@ -3,7 +3,7 @@
 **Proyecto:** HumWorld — Equipo 3
 **Origen:** PDF de especificaciones, §4.2.5 (Purgado de información antigua), §4.3 punto 1 (Panel de administración) y §10.2 (`/config`: GET, PUT; `/news`: DELETE). Títulos y puntos tomados del backlog entregado en P3 (`Anexo-I-Planificacion-entregado-P3.md`, Sprint 4).
 **Estado general (2026-11-11):** las 4 historias están implementadas e integradas en `main`. HU-ADMIN-001 a 003, el 2026-10-19 (API y jobs); su interfaz de usuario llegó con el panel de HU-ADMIN-004, el 2026-11-04, por lo que HU-ADMIN-001 deja de estar parcial. Pendiente: ratificación del equipo y estimación en Planning Poker.
-**Versión del documento:** v1.2. Ver la Tabla de control de versiones al final del documento.
+**Versión del documento:** v1.8. Ver la Tabla de control de versiones al final del documento.
 
 > **Nota de grounding (valores propuestos):** el PDF exige que la caducidad sea "un parámetro modificable por el usuario", pero no fija su valor. Los valores de este documento — caducidad por defecto de **90 días** y ejecución del purgado automático **cada 24 horas** — son propuestos (decisión de la PO del 2026-10-19), no tomados del PDF, y quedan pendientes de ratificación del equipo con el mismo tratamiento que una estimación de Planning Poker. Justificación de los 90 días: cubren con holgura la ventana de 30 días del gráfico de evolución (HU-DASH-001-v3) y conservan historial suficiente para el umbral de entrenamiento del modelo de ML (1.000 noticias, ADR-004).
 
@@ -362,6 +362,53 @@ Escenario: API no disponible
 
 ---
 
+## HU-ADMIN-005 — Eliminación de una noticia por API
+
+**Tipo:** Historia de Usuario
+**Como** administrador del sistema,
+**quiero** eliminar una noticia concreta por su identificador mediante `DELETE /api/v1/news/{id}`,
+**para** quitar una noticia errónea o de prueba sin esperar al purgado por caducidad.
+
+**Origen:** PDF §10.2 ("/news: GET (lista, detalle, filtros, influyentes), DELETE") y checklist de validación funcional del curso, punto 16 ("Eliminar una noticia de prueba mediante DELETE de /api/v1/news y volver a consultarla por su identificador"), marcado PARCIAL porque solo existía el purgado por fecha (HU-ADMIN-003). Decisión de la PO del 2026-11-29.
+
+**Prioridad:** Media
+**Estimación relativa:** S *(orientativo, sujeto a Planning Poker)*
+**Depende de contrato de API:** Sí — `DELETE /api/v1/news/{id}` — ver `contrato-noticias.openapi.yaml` (v1.5.0).
+
+**Decisiones:**
+1. **Borrado físico** de la noticia y de sus coincidencias término–noticia (HU-SENT-008), en una transacción, con el mismo borrado explícito que el purgado.
+2. **Solo API.** El checklist lo pide por API; no se agrega botón en la vista Noticias, que es de consulta. Queda abierto si el equipo lo quiere en el panel.
+3. **No recalcula agregados:** el mapa, la serie temporal y la nube se calculan en cada consulta, así que reflejan el borrado de inmediato.
+
+### Criterios de aceptación (Gherkin)
+
+```gherkin
+Escenario: Eliminación exitosa
+  Dado una noticia con id=X y una coincidencia de término, y otra noticia con id=Y
+  Cuando se envía DELETE a /api/v1/news/X
+  Entonces la respuesta es 204 sin cuerpo
+  Y GET /api/v1/news/X responde 404
+  Y GET /api/v1/news/Y responde 200
+  Y solo se conserva la coincidencia de Y
+
+Escenario: Noticia inexistente
+  Cuando se envía DELETE a /api/v1/news/999999
+  Entonces la respuesta es 404 con codigo "NOTICIA_NO_ENCONTRADA"
+
+Escenario: Identificador inválido
+  Cuando se envía DELETE a /api/v1/news/0
+  Entonces la respuesta es 400 con el esquema Error
+```
+
+### Definition of Done
+(Bloque general DoD, sección 14.) Además:
+- Pruebas en `src/tests/test_news.py`.
+- `contrato-noticias.openapi.yaml` v1.5.0 revisado por el equipo.
+
+**Estado de implementación (2026-11-29):** implementada en la rama `feature/checklist-parciales`, pendiente de revisión en el PR.
+
+---
+
 ## Resumen de trazabilidad
 
 | HU | Tipo | Prioridad | Endpoint(s) | Origen (PDF) |
@@ -370,6 +417,7 @@ Escenario: API no disponible
 | HU-ADMIN-001-v2 | Historia de Usuario | Media | `GET`/`PUT /api/v1/config` (con `minimo_terminos_humor`) | §4.2.5, §10.2 |
 | HU-ADMIN-002 | Enabler Story | Media | (interno — scheduler) | §4.2.5 |
 | HU-ADMIN-003 | Historia de Usuario | Baja | `DELETE /api/v1/news` | §4.2.5, §10.2 |
+| HU-ADMIN-005 | Historia de Usuario | Media | `DELETE /api/v1/news/{id}` | §10.2 |
 | HU-ADMIN-004 | Historia de Usuario | Alta | (frontend) consume `/channels`, `/sources`, `/captures`, `/dictionary`, `/config`, `/news`, `/trainings` | §4.1, §4.2.2, §4.2.3, §4.2.5, §4.3 vista 1 |
 
 **Recordatorio:** las estimaciones son las del Planning Poker de P3, un punto de partida sujeto a revisión del equipo (sección 4 de las instrucciones del proyecto).
@@ -388,3 +436,4 @@ Escenario: API no disponible
 | HU-ADMIN-001 → HU-ADMIN-001-v2 | v1.5 | 2026-11-11 | Se agrega el parámetro `minimo_terminos_humor` (HU-SENT-007-v4) y la pestaña Parámetros pasa a 3 bloques (parámetros, lista de exclusión de HU-SENT-009 y cobertura). HU-ADMIN-001 queda Deprecada. Contrato canales-fuentes-rss v1.9.0. |
 | HU-ADMIN-001-v2 | v1.6 | 2026-11-12 | Ajuste de presentación pedido por la PO: en el bloque 2 de Parámetros, las palabras de exclusión dejan de mostrarse todas juntas y se despliegan con el botón "Ver palabras (N)" / "Ocultar palabras", igual que "Ver canales registrados (N)" en Fuentes RSS. El formulario para agregar sigue visible. Sin cambios en los criterios de aceptación ni en la API. |
 | HU-ADMIN-004 | v1.7 | 2026-11-12 | La pestaña Diccionario usa los filtros de idioma y valor de HU-SENT-001-v3 en una barra de búsqueda, con el botón "+ Agregar término" a la derecha que abre el formulario de alta (pedido de la PO). |
+| HU-ADMIN-005 | v1.8 | 2026-11-29 | Creación. Eliminación de una noticia por `DELETE /api/v1/news/{id}` (204, 404, 400). Origen: checklist de validación funcional, punto 16 (PARCIAL). `contrato-noticias.openapi.yaml` v1.5.0. 3 escenarios. Decisión de la PO del 2026-11-29. |

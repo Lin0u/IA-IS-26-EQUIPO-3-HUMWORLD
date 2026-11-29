@@ -7,7 +7,7 @@ info:
     HU-RSS-001 a HU-RSS-010 (y su versión HU-RSS-003-v2) y en ADR-001 (framework de la API backend)
     y ADR-002 (relación de composición CanalNoticias/FuenteRSS). Fuente funcional: PDF de especificaciones,
     secciones 4.2.1, 4.2.3, 10.2 y 10.3.
-  version: "1.9.0"
+  version: "1.10.0"
 servers:
   - url: /api/v1
     description: Base URL versionada (PDF, sección 10.3)
@@ -318,12 +318,14 @@ paths:
       tags: [sources]
       summary: Eliminar una fuente RSS
       description: >
-        Origina en HU-RSS-005. Política de eliminación en cascada de noticias
-        asociadas pendiente de confirmación por el equipo (ver ADR-002, sección
-        "Negativas y deuda aceptada", y HU-RSS-005, nota de diseño).
+        Origina en HU-RSS-005-v2 (decisión de la PO del 2026-11-29). Baja
+        lógica de la fuente (activo = false; GET /sources/{id} responde 404 y
+        la fuente solo aparece con ?activo=false) y borrado de todas sus
+        noticias y de sus coincidencias término–noticia. Para pausar la captura
+        conservando las noticias se usa PATCH con activo = false (HU-RSS-004).
       responses:
         "204":
-          description: Fuente RSS eliminada exitosamente.
+          description: Fuente RSS eliminada y sus noticias borradas. Sin cuerpo.
         "404":
           $ref: "#/components/responses/NoEncontrado"
 
@@ -355,6 +357,41 @@ paths:
                 $ref: "#/components/schemas/Error"
 
   /captures:
+    get:
+      tags: [captures]
+      summary: Historial de ejecuciones de captura
+      description: >
+        Origina en HU-RSS-011. Devuelve las ejecuciones de captura, de la más
+        reciente a la más antigua: las del cron (origen "automatica") y las
+        pedidas desde el panel o la API (origen "manual", HU-RSS-008). Se
+        conservan las últimas 500 (valor por ratificar por el equipo).
+      parameters:
+        - name: origen
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [automatica, manual]
+          description: Sin valor, devuelve ambos orígenes.
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Ejecuciones, la más reciente primero.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EjecucionCaptura"
+        "400":
+          $ref: "#/components/responses/ErrorValidacion"
     post:
       tags: [captures]
       summary: Disparar una captura manual para un conjunto de fuentes RSS
@@ -599,6 +636,30 @@ components:
           type: string
           nullable: true
 
+    EjecucionCaptura:
+      type: object
+      description: Resumen de una ejecución de captura (HU-RSS-011). Fechas en UTC.
+      required: [id, origen, fecha_inicio, fecha_fin, fuentes_consultadas, fuentes_con_error, noticias_nuevas]
+      properties:
+        id:
+          type: integer
+        origen:
+          type: string
+          enum: [automatica, manual]
+        fecha_inicio:
+          type: string
+          format: date-time
+        fecha_fin:
+          type: string
+          format: date-time
+        fuentes_consultadas:
+          type: integer
+        fuentes_con_error:
+          type: integer
+          description: Fuentes cuyo resultado no fue "exitosa".
+        noticias_nuevas:
+          type: integer
+
     Error:
       type: object
       properties:
@@ -670,3 +731,7 @@ components:
 # v1.9.0 (2026-11-11): /config agrega minimo_terminos_humor (HU-SENT-007-v4,
 #   HU-ADMIN-001-v2; ADR-003 punto 7), obligatorio en la respuesta y opcional
 #   en el PUT. Valor inicial propuesto: 2. Cambio compatible.
+# v1.10.0 (2026-11-29): DELETE /sources/{id} borra también las noticias de la
+#   fuente (HU-RSS-005-v2). Se agrega GET /captures con el historial de
+#   ejecuciones de captura y el esquema EjecucionCaptura (HU-RSS-011).
+#   Origen: checklist de validación funcional, puntos 5 y 7.
