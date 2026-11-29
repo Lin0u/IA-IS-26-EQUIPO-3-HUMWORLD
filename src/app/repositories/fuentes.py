@@ -1,13 +1,13 @@
 from datetime import datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models.canal import CanalNoticias
-from app.models.coincidencia_termino import CoincidenciaTermino
 from app.models.fuente import EstadoCircuitBreaker, FuenteRSS
 from app.models.noticia import Noticia
+from app.repositories.noticias import NoticiaRepository
 
 
 class FuenteRSSRepository:
@@ -118,30 +118,16 @@ class FuenteRSSRepository:
         """HU-RSS-005-v2: baja lógica de la fuente y borrado de sus noticias.
 
         La fuente queda con activo = false (sigue visible con ?activo=false, para
-        auditoría). Sus noticias y las coincidencias de esas noticias se borran en
-        la misma transacción, igual que el purgado: el borrado explícito de
-        noticia_termino no depende de ON DELETE CASCADE (SQLite no lo aplica sin
-        PRAGMA foreign_keys). Devuelve cuántas noticias se borraron.
+        auditoría). Sus noticias y sus coincidencias se borran en la misma
+        transacción que la baja. Devuelve cuántas noticias se borraron.
         """
-        ids = select(Noticia.id).where(Noticia.fuente_rss_id == fuente.id)
-        try:
-            db.execute(
-                delete(CoincidenciaTermino)
-                .where(CoincidenciaTermino.noticia_id.in_(ids))
-                .execution_options(synchronize_session=False)
-            )
-            borradas = db.execute(
-                delete(Noticia)
-                .where(Noticia.fuente_rss_id == fuente.id)
-                .execution_options(synchronize_session=False)
-            ).rowcount
+
+        def desactivar() -> None:
             fuente.activo = False
-            db.commit()
-        except SQLAlchemyError:
-            db.rollback()
-            raise
-        db.expire_all()
-        return borradas
+
+        return NoticiaRepository().eliminar_donde(
+            db, Noticia.fuente_rss_id == fuente.id, cambios_extra=desactivar
+        )
 
     def actualizar(
         self,

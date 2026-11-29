@@ -306,6 +306,12 @@ describe('Fuentes RSS', () => {
     expect(within(filas[2]).getByText('Manual')).toBeInTheDocument()
   })
 
+  it('sin historial disponible avisa que no hay capturas (HU-RSS-011)', async () => {
+    api.obtenerEjecucionesCaptura.mockRejectedValue(new Error('sin conexión'))
+    await abrir()
+    expect(await screen.findByText('Todavía no hay capturas registradas.')).toBeInTheDocument()
+  })
+
   it('reactiva sin pedir confirmación', async () => {
     api.cambiarEstadoFuente.mockResolvedValue({})
     const usuario = await abrir()

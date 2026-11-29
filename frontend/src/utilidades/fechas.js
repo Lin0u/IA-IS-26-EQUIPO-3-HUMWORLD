@@ -3,7 +3,7 @@
 // corrida; se agrega para mostrarlas en la hora del usuario.
 export function fechaUtc(valor) {
   if (!valor) return null
-  const conZona = /[zZ]|[+-]\d{2}:?\d{2}$/.test(valor) ? valor : `${valor}Z`
+  const conZona = /(?:z|[+-]\d{2}:?\d{2})$/i.test(valor) ? valor : `${valor}Z`
   return new Date(conZona)
 }
 
