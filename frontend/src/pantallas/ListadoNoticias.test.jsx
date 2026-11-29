@@ -81,6 +81,17 @@ describe('ListadoNoticias', () => {
     )
   })
 
+  it('filtra por método de cálculo (HU-DASH-002-v4)', async () => {
+    render(<ListadoNoticias />)
+    await screen.findByText('Noticia 1')
+
+    await userEvent.selectOptions(screen.getByLabelText('Cálculo'), 'Modelo de ML')
+    expect(obtenerNoticias).toHaveBeenLastCalledWith(expect.objectContaining({ metodo: 'ml', pagina: 1 }))
+
+    await userEvent.selectOptions(screen.getByLabelText('Cálculo'), 'Diccionario')
+    expect(obtenerNoticias).toHaveBeenLastCalledWith(expect.objectContaining({ metodo: 'diccionario' }))
+  })
+
   it('avisa cuando no hay noticias y oculta la paginación', async () => {
     obtenerNoticias.mockResolvedValue({ items: [], pagina: 1, tamanio_pagina: 10, total: 0 })
     render(<ListadoNoticias />)

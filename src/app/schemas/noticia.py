@@ -22,6 +22,14 @@ class SignoHumor(str, Enum):
     NEGATIVAS = "negativas"
 
 
+class MetodoNoticias(str, Enum):
+    """Filtro por método de cálculo del humor (HU-DASH-002-v4, HU-SENT-002-v5)."""
+
+    TODOS = "todos"
+    DICCIONARIO = "diccionario"
+    ML = "ml"
+
+
 class NoticiaResumen(BaseModel):
     id: int
     titulo: str

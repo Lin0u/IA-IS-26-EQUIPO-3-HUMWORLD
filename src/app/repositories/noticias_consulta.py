@@ -1,7 +1,8 @@
 """
 Consultas de lectura de noticias para el listado y el detalle.
 
-Origina en: HU-DASH-002-v2 (listado de noticias más influyentes).
+Origina en: HU-DASH-002-v2 (listado de noticias más influyentes) y
+HU-DASH-002-v4 (filtro por método de cálculo).
 Contrato: contrato-noticias.openapi.yaml, GET /news y GET /news/{id}.
 """
 from datetime import date
@@ -45,8 +46,12 @@ class NoticiaConsultaRepository:
         dia: date | None,
         pagina: int,
         tamanio_pagina: int,
+        metodo: str = "todos",
     ) -> tuple[list[tuple], int]:
         filtros = [Noticia.valor_humor.is_not(None)]
+        # HU-DASH-002-v4: "diccionario" o "ml" (HU-SENT-002-v5); "todos" no filtra.
+        if metodo != "todos":
+            filtros.append(Noticia.metodo_calculo == metodo)
         if signo == "positivas":
             filtros.append(Noticia.valor_humor > 0)
         elif signo == "negativas":

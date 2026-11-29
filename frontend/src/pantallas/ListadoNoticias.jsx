@@ -4,6 +4,7 @@
 // orden=influencia: el backend ordena por |valor_humor|, filtra y pagina.
 // HU-DASH-002-v3: cada noticia puede mostrar las palabras que explican su valor.
 // HU-DASH-004-v2: ayuda "?" junto al título, con la escala de humor.
+// HU-DASH-002-v4: filtro por método de cálculo (diccionario o modelo de ML).
 import { useEffect, useState } from 'react'
 import { obtenerNoticias } from '../api/cliente.js'
 import Carita from '../componentes/Carita.jsx'
@@ -21,6 +22,12 @@ const FILTROS = [
   { id: 'todas', nombre: 'Todas' },
   { id: 'positivas', nombre: 'Positivas' },
   { id: 'negativas', nombre: 'Negativas' },
+]
+
+const METODOS = [
+  { id: 'todos', nombre: 'Todos' },
+  { id: 'diccionario', nombre: 'Diccionario' },
+  { id: 'ml', nombre: 'Modelo de ML' },
 ]
 
 const CONTINENTES = ['América', 'Europa', 'Asia', 'África', 'Oceanía']
@@ -59,6 +66,7 @@ function formatoFecha(fechaIso) {
 
 export default function ListadoNoticias() {
   const [filtro, setFiltro] = useState('todas')
+  const [metodo, setMetodo] = useState('todos')
   const [continente, setContinente] = useState('')
   const [pais, setPais] = useState('')
   const [pagina, setPagina] = useState(1)
@@ -68,7 +76,7 @@ export default function ListadoNoticias() {
 
   useEffect(() => {
     let vigente = true
-    obtenerNoticias({ signo: filtro, continente, pais, pagina, tamanioPagina: TAMANIO_PAGINA })
+    obtenerNoticias({ signo: filtro, metodo, continente, pais, pagina, tamanioPagina: TAMANIO_PAGINA })
       .then((datos) => {
         if (vigente) {
           setResultado(datos)
@@ -79,13 +87,19 @@ export default function ListadoNoticias() {
     return () => {
       vigente = false
     }
-  }, [filtro, continente, pais, pagina])
+  }, [filtro, metodo, continente, pais, pagina])
 
   // Cambiar un filtro vuelve a la primera página.
   function cambiarFiltro(nuevo) {
     setResultado(null)
     setPagina(1)
     setFiltro(nuevo)
+  }
+
+  function cambiarMetodo(nuevo) {
+    setResultado(null)
+    setPagina(1)
+    setMetodo(nuevo)
   }
 
   // Cambiar de continente borra el país: podría no pertenecer al nuevo continente.
@@ -124,7 +138,7 @@ export default function ListadoNoticias() {
   } else {
     contenido = (
       // La "key" cambia con los filtros para que la animación se repita.
-      <ul className="noticias-lista" key={`${filtro}-${continente}-${pais}-${pagina}`}>
+      <ul className="noticias-lista" key={`${filtro}-${metodo}-${continente}-${pais}-${pagina}`}>
         {noticias.map((noticia, posicion) => (
           <li
             key={noticia.id}
@@ -197,6 +211,16 @@ export default function ListadoNoticias() {
             </select>
           </label>
           <SelectorPais continente={continente} valor={pais} onCambio={cambiarPais} />
+          <label className="campo" title="Cómo se calculó el humor de la noticia">
+            Cálculo
+            <select value={metodo} onChange={(evento) => cambiarMetodo(evento.target.value)}>
+              {METODOS.map((opcion) => (
+                <option key={opcion.id} value={opcion.id}>
+                  {opcion.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="filtros" role="group" aria-label="Filtrar noticias">
             {FILTROS.map((opcion) => (
               <button

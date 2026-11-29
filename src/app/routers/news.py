@@ -18,6 +18,7 @@ from app.exceptions import FechaPurgadoInvalidaError, NoticiaNotFoundError
 from app.schemas.common import Error
 from app.schemas.dashboard import Continente
 from app.schemas.noticia import (
+    MetodoNoticias,
     NoticiaDetalle,
     NoticiaListado,
     NoticiasEstadisticas,
@@ -42,6 +43,10 @@ def listar(
         description="fecha: más recientes primero. influencia: mayor |valor_humor| primero.",
     ),
     signo: SignoHumor = Query(default=SignoHumor.TODAS, description="Filtra por signo del humor."),
+    metodo: MetodoNoticias = Query(
+        default=MetodoNoticias.TODOS,
+        description="Filtra por método de cálculo del humor (HU-DASH-002-v4).",
+    ),
     continente: Optional[Continente] = Query(default=None),
     pais: Optional[str] = Query(default=None),
     fecha: Optional[date] = Query(default=None, description="Día de referencia de la noticia."),
@@ -52,7 +57,7 @@ def listar(
     db: Session = Depends(get_db),
 ):
     """Noticias con humor calculado, paginadas y filtradas."""
-    return listar_noticias(db, orden, signo, continente, pais, fecha, pagina, tamanio_pagina)
+    return listar_noticias(db, orden, signo, continente, pais, fecha, pagina, tamanio_pagina, metodo)
 
 
 @router.delete("", response_model=ResultadoPurgado, responses={400: {"model": Error}})

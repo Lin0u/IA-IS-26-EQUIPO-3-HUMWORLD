@@ -3,7 +3,7 @@ info:
   title: HumWorld API — Módulo Noticias
   description: >
     Contrato de API (OpenSpec) para el listado y el detalle de noticias.
-    Origina en HU-DASH-002-v3 (listado de noticias más influyentes, ver
+    Origina en HU-DASH-002-v4 (listado de noticias más influyentes, ver
     `HU-DASH-dashboards.md`). Fuente funcional: PDF de especificaciones,
     secciones 4.3.2 ("lista de las noticias que más han influido en el cálculo
     del humor"), 4.2.5 (purgado de información antigua) y 10.2 ("/news: GET
@@ -21,7 +21,7 @@ info:
 
     Implementado en el backend (FastAPI) el 2026-10-19. Estado: Propuesto,
     pendiente de ratificación del equipo.
-  version: "1.3.0"
+  version: "1.4.0"
 servers:
   - url: /api/v1
     description: Base URL versionada (PDF, sección 10.3), misma convención que los demás contratos del proyecto.
@@ -64,6 +64,17 @@ paths:
             enum: [todas, positivas, negativas]
             default: todas
           description: positivas = valor_humor > 0; negativas = valor_humor < 0. Las noticias con valor_humor = 0 solo aparecen en "todas".
+        - name: metodo
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [todos, diccionario, ml]
+            default: todos
+          description: >
+            Filtra por metodo_calculo (HU-DASH-002-v4, HU-SENT-002-v5).
+            diccionario = promedio simple de términos (ADR-003); ml = modelo
+            local (ADR-007); todos = sin filtro.
         - name: continente
           in: query
           required: false
@@ -381,3 +392,6 @@ components:
 # v1.3.0 (2026-11-11): se agrega GET /news/statistics (HU-SENT-009) y el
 #   campo motivo_exclusion en NoticiaDetalle (HU-SENT-007-v4, HU-SENT-009).
 #   Cambio compatible.
+# v1.4.0 (2026-11-29): GET /news agrega el parámetro metodo (todos,
+#   diccionario, ml) para filtrar por metodo_calculo (HU-DASH-002-v4).
+#   Cambio compatible: el valor por defecto no filtra.

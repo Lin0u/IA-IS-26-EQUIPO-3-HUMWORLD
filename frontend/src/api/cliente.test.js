@@ -90,6 +90,13 @@ describe('rutas y filtros', () => {
       pais: 'Chile',
     })
   })
+
+  it('envía el método solo cuando no es "todos" (HU-DASH-002-v4)', async () => {
+    await obtenerNoticias({ metodo: 'ml' })
+    expect(new URLSearchParams(rutaLlamada().split('?')[1]).get('metodo')).toBe('ml')
+    await obtenerNoticias({})
+    expect(new URLSearchParams(rutaLlamada(1).split('?')[1]).has('metodo')).toBe(false)
+  })
 })
 
 describe('obtenerPaises', () => {
