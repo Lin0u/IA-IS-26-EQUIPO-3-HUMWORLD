@@ -1,10 +1,4 @@
-"""
-Punto de entrada de la aplicación FastAPI — Módulo Captura RSS (Sprint 1).
-
-Origina en: HU-RSS-001 a HU-RSS-009.
-ADRs relacionados: ADR-001 (stack backend), ADR-002 (arquitectura de captura RSS).
-Contrato: contrato-canales-fuentes-rss.openapi.yaml.
-"""
+"""Punto de entrada de la API FastAPI para el sistema HumWorld."""
 import logging
 from contextlib import asynccontextmanager
 
@@ -65,8 +59,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="HumWorld API — Módulo Captura RSS",
-    description="Gestión de canales, fuentes RSS y captura de noticias (Sprint 1).",
+    title="HumWorld API",
+    description="API REST para captura RSS, análisis de sentimiento, dashboards y administración.",
     version="1.0.0",
     docs_url="/api/docs",
     redoc_url="/api/redoc",
