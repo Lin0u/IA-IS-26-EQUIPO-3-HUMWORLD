@@ -3,7 +3,7 @@
 **Proyecto:** HumWorld — Equipo 3
 **Origen:** PDF de especificaciones (`0 PROYECTO_FINAL_HUMWORLD 260714.pdf`), secciones 4.2.2 (Diccionario de palabras evaluables), 4.2.4 (Procesado de la información), 10.2 (Endpoints mínimos obligatorios: `/dictionary`, `/sentiment`) y 10.4 (Posible algoritmo para cálculo del humor). Algoritmo de agregación decidido y justificado en `ADR-003-eleccion-algoritmo-agregacion-sentimiento.md`, conforme a la sección 11 de las instrucciones del proyecto.
 **Estado general:** Propuesto — historias generadas a partir de los títulos ya oficializados en la hoja "Backlog" de `HumWorld_Anexo_I_Planificacion_actualizado.xlsx` (entregable P3) y de la estimación en puntos ya realizada en Planning Poker (P3, `Anexo-I-Planificacion-entregado-P3.md`, Sprint 2 = 18 puntos). Pendiente de revisión crítica del equipo antes de iniciar Sprint 2.
-**Versión del documento:** v1.19. Ver la Tabla de control de versiones al final del documento para el historial completo.
+**Versión del documento:** v1.20. Ver la Tabla de control de versiones al final del documento para el historial completo.
  
 > **Nota de grounding general:** el PDF exige un algoritmo de análisis de sentimiento "basado en diccionario, LLM u otro método justificado" (Objetivos específicos, punto 2) y ofrece un algoritmo posible (§10.4) como referencia no vinculante ("Esta es solo una posible solución. Cada equipo puede determinar otra manera"). El backlog ya oficializado por el equipo eligió un enfoque **híbrido diccionario + ML** (HU-SENT-002-v4, HU-SENT-006-v2, HU-SENT-007-v4). La parte de diccionario está documentada en `ADR-003-eleccion-algoritmo-agregacion-sentimiento.md`; la decisión original de ML está en ADR-004 y su arquitectura vigente, TF-IDF + Ridge local, en `ADR-007-modelo-ml-local-tfidf.md`.
  
@@ -245,7 +245,92 @@ Escenario: Barrido de respaldo sobre noticias sin humor calculado
 - Prueba del job de barrido: dado un fixture con noticias `valor_humor = NULL`, tras ejecutar el job todas quedan con un valor calculado (mock del método de cálculo, sin llamadas reales).
 ---
  
+## HU-SENT-002-v5 — Cálculo híbrido de humor (diccionario primero, ML para los huecos)
+
+**Reemplaza a:** HU-SENT-002-v4 (Deprecada). **Qué cambia:** se resuelve la decisión pendiente de la v4 con la **opción (c)**. El diccionario decide siempre que la noticia alcanza el mínimo de términos (HU-SENT-007-v4); el modelo de ML local (HU-SENT-006-v2, ADR-007) **solo completa** las noticias que no lo alcanzan (0 o 1 término con el mínimo por defecto). Si no hay modelo, falla o excede el timeout, esas noticias quedan sin humor, igual que sin modelo. Los cambios del diccionario marcan para recálculo también las noticias calculadas con ML, porque con términos nuevos pueden volver al diccionario. **Por qué:** con la v4, un modelo activo reemplazaba al diccionario en todas las noticias, incluso donde el diccionario da un valor exacto y explicable, y el modelo solo lo aproxima (MAE 1,33). Además, agregar términos al diccionario dejaba de tener efecto. Decisión de la PO del 2026-11-29.
+
+**Tipo:** Historia Técnica / Enabler Story *(el actor es el propio sistema)*
+**Como** sistema HumWorld,
+**quiero** calcular el humor de cada noticia con el diccionario cuando tiene términos suficientes, y con el modelo de ML local solo cuando el diccionario no alcanza a evaluarla,
+**para** mantener los valores exactos y explicables del diccionario y, a la vez, dar humor a las noticias que hoy quedan fuera del mapa.
+
+**Prioridad:** Alta
+**Estimación relativa:** S *(orientativa; el equipo debe validarla con Planning Poker)*
+**Depende de contrato de API:** No expone endpoint propio. Los contratos no cambian: `metodo_calculo` sigue tomando los valores `"diccionario"` y `"ml"`.
+**Variante del algoritmo:** promedio simple de términos únicos agrupados por lema (HU-SENT-007-v4, ADR-003) cuando se alcanza el mínimo; regresor Ridge sobre TF-IDF local (ADR-007) solo bajo el mínimo.
+
+Se mantienen sin cambios las demás decisiones de la v4: lista de exclusión antes de todo, timeout de la predicción (3 s), modelo incompatible ignorado, marca de pendiente `metodo_calculo IS NULL`, barrido de respaldo y cálculo en un hilo tras la captura.
+
+**Orden del cálculo:**
+
+| Noticia | Humor |
+|---|---|
+| Título con palabra de la lista de exclusión (HU-SENT-009) | Sin humor |
+| Con al menos el mínimo de términos | Promedio del diccionario (`metodo_calculo = "diccionario"`) |
+| Con menos términos que el mínimo y modelo activo | Valor del modelo (`metodo_calculo = "ml"`, con la versión en `modelo_sentimiento_id`) |
+| Con menos términos que el mínimo, sin modelo o si el modelo falla | Sin humor (`motivo_exclusion = "minimo_terminos"` si tenía algún término) |
+
+**Migración de datos:** `e7f2a9c1d3b4` marca como pendientes las noticias calculadas con ML (conservan su valor hasta el barrido), para que se recalculen con esta regla.
+
+**Presentación (HU-DASH-002-v3):** en Noticias, las noticias calculadas por el modelo muestran una etiqueta "ML", y su explicación indica que el diccionario no alcanzaba a evaluarlas, con las palabras encontradas solo como referencia.
+
+### Criterios de aceptación (Gherkin)
+
+```gherkin
+Escenario: Con términos suficientes decide el diccionario aunque haya modelo
+  Dado un modelo de ML activo y el mínimo de términos en 2
+  Cuando se captura una noticia con "guerra" (es, -8) y "crisis" (es, -6)
+  Entonces su humor es -7.0 con metodo_calculo = "diccionario"
+  Y no se consulta al modelo
+
+Escenario: El modelo completa una noticia sin términos del diccionario
+  Dado un modelo de ML activo
+  Cuando se captura una noticia sin ningún término del diccionario
+  Entonces su humor es el valor del modelo, entre -10 y +10, con metodo_calculo = "ml"
+  Y se guarda la versión del modelo usada
+
+Escenario: El modelo completa una noticia bajo el mínimo
+  Dado un modelo de ML activo y el mínimo de términos en 2
+  Cuando se captura una noticia con un solo término del diccionario
+  Entonces su humor es el valor del modelo con metodo_calculo = "ml"
+  Y la coincidencia de ese término se registra igual (HU-SENT-008)
+
+Escenario: Sin modelo, la noticia bajo el mínimo queda sin humor
+  Dado que no hay un modelo de ML activo
+  Cuando se captura una noticia con un solo término y el mínimo en 2
+  Entonces queda sin humor, con metodo_calculo = "diccionario" y motivo_exclusion = "minimo_terminos"
+
+Escenario: Fallo o timeout del modelo
+  Dado un modelo de ML activo que falla o no responde dentro del timeout configurado
+  Cuando se calcula una noticia bajo el mínimo
+  Entonces el sistema no espera más allá del timeout
+  Y la noticia queda sin humor, como sin modelo
+  Y el incidente queda registrado en el log
+
+Escenario: Un cambio del diccionario devuelve al diccionario las noticias que ahora alcanzan el mínimo
+  Dado una noticia calculada con ML que tiene "guerra" (es, -8) y el mínimo en 2
+  Cuando se da de alta el término "crisis" (es, -6), presente en su texto
+  Entonces la noticia queda pendiente y conserva su valor
+  Y tras el barrido su humor es -7.0 con metodo_calculo = "diccionario"
+
+Escenario: La lista de exclusión aplica antes que el modelo
+  Dado un modelo de ML activo
+  Cuando se captura una noticia cuyo título contiene una palabra de la lista de exclusión
+  Entonces queda sin humor y no se consulta al modelo
+```
+
+### Definition of Done
+(Bloque general DoD, sección 14.) Adicionalmente:
+- Pruebas unitarias de cada escenario con el modelo simulado, y con un modelo TF-IDF real y pequeño en `test_modelo_ml.py`.
+- Migración `e7f2a9c1d3b4` encadenada a `c4d9e7a1b2f5`, verificada con upgrade y downgrade en MySQL/MariaDB.
+- Pruebas del frontend: etiqueta "ML" solo en las noticias del modelo y explicación con y sin palabras de referencia.
+- Revisión del equipo de la lógica del algoritmo (sección 12 de las instrucciones del proyecto).
+
+---
+
 ## HU-SENT-002-v4 — Cálculo híbrido de humor (diccionario + ML local)
+
+**Estado:** **Deprecada (2026-11-29)** — reemplazada por **HU-SENT-002-v5** (ver arriba), que resuelve su decisión pendiente con la opción (c): el modelo de ML solo completa las noticias que el diccionario no alcanza a evaluar. Se conserva este bloque íntegro como registro histórico, conforme a la sección 3 de las instrucciones del proyecto.
 
 **Reemplaza a:** HU-SENT-002-v3 (Deprecada). **Qué cambia:** el camino de ML predice con un modelo **local** (TF-IDF + Ridge, `ADR-007-modelo-ml-local-tfidf.md`) en lugar de llamar a Google Gemini Embedding por cada noticia. Desaparecen el Circuit Breaker y los reintentos del servicio de embeddings. Se conservan el timeout de la predicción, el fallback a diccionario y el barrido. Un modelo activo que no sea TF-IDF (entrenado con embeddings de Gemini) se ignora. **Por qué:** el 2026-11-17 la cuota gratuita de Gemini se agotó durante el entrenamiento (HTTP 429), y con una llamada por noticia la predicción tampoco era sostenible. Decisión de la PO del 2026-11-17.
 
@@ -1158,7 +1243,8 @@ Escenario: Modelo activo inutilizable
 | HU-SENT-001-v2 | **Deprecada** (ver HU-SENT-001-v3) | Alta | 5 | `/api/v1/dictionary` (CRUD, listado paginado v1.2.0) — ver `contrato-sentimiento-diccionario.openapi.yaml` | §4.2.2, §10.2 |
 | HU-SENT-001-v3 | Historia de Usuario | Media | S (propuesta) | `/api/v1/dictionary` (CRUD; listado paginado con filtros de idioma y valor, v1.5.0) — ver `contrato-sentimiento-diccionario.openapi.yaml` | §4.2.2 |
 | HU-SENT-002-v3 | **Deprecada** (ver HU-SENT-002-v4) | Alta | 5 | Interno — Gemini Embedding + Circuit Breaker en el camino de ML | §4.2.4, Objetivos específicos #2 |
-| HU-SENT-002-v4 | Enabler Story | Alta | S (propuesta) | Interno — síncrono + fallback a diccionario + barrido sobre `metodo_calculo IS NULL` + recálculo tras cambios del diccionario; camino de ML con TF-IDF + Ridge local (ADR-007), timeout de predicción propuesto: 3 s | §4.2.4, Objetivos específicos #2 |
+| HU-SENT-002-v4 | **Deprecada** (ver HU-SENT-002-v5) | Alta | S | Interno — el modelo de ML calculaba todas las noticias no excluidas | §4.2.4, Objetivos específicos #2 |
+| HU-SENT-002-v5 | Enabler Story | Alta | S (propuesta) | Interno — diccionario si alcanza el mínimo de términos; modelo de ML local (ADR-007) solo bajo el mínimo; recálculo de diccionario y ML tras cambios del diccionario; migración `e7f2a9c1d3b4` | §4.2.4, Objetivos específicos #2 |
 | HU-SENT-003 | Enabler Story | Alta | 3 | Extiende modelo `Noticia` | §4.2.4 |
 | HU-SENT-004 | Historia de Usuario | Alta | 1 | `GET /api/v1/sentiment` — ver `contrato-sentimiento-diccionario.openapi.yaml` | §4.1, §10.2 |
 | HU-SENT-005 | Historia de Usuario — **Deprecada**, reemplazada por HU-SENT-005-v2 | — | — | — | — |
@@ -1197,3 +1283,4 @@ Escenario: Modelo activo inutilizable
 | HU-SENT-010 | v1.17 | 2026-11-17 | Nueva historia por decisión de la PO tras el primer entrenamiento real (MAE 1,33 frente a 2,00 de la referencia): la pestaña Modelo ML muestra la tarjeta del modelo activo (noticias usadas, MAE, referencia y mejora) y permite probarlo con un texto, comparado con el diccionario. Contrato sentimiento-diccionario v1.7.0; migración `c4d9e7a1b2f5`; ADR-007 v1.1. |
 | HU-SENT-006-v2, HU-SENT-002-v4 | v1.18 | 2026-11-28 | Sincroniza las referencias contractuales de `POST /trainings` con v1.7.0 y actualiza las referencias generales al modelo de ML local de ADR-007, sin modificar criterios ni decisiones pendientes de ratificación. |
 | HU-SENT-006-v2, HU-SENT-002-v4 | v1.19 | 2026-11-28 | Registra la ratificación de ADR-007 para el umbral mínimo, los parámetros TF-IDF/Ridge y el timeout de predicción local; mantiene como pendiente la periodicidad y el tamaño de lote del barrido. |
+| HU-SENT-002-v4 → HU-SENT-002-v5 | v1.20 | 2026-11-29 | Decisión de la PO del 2026-11-29: se resuelve la decisión pendiente de la v4 con la opción (c). El diccionario decide cuando la noticia alcanza el mínimo de términos; el modelo de ML solo completa las que no lo alcanzan; si no hay modelo o falla, quedan sin humor. Los cambios del diccionario marcan para recálculo también las noticias calculadas con ML. Migración de datos `e7f2a9c1d3b4`. En Noticias, etiqueta "ML" y explicación propia (HU-DASH-002-v3). ADR-007 v1.5. HU-SENT-002-v4 queda Deprecada. |

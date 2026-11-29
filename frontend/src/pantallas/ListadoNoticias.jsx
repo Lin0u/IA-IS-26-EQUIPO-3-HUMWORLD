@@ -135,6 +135,12 @@ export default function ListadoNoticias() {
               <Carita tipo={tipoHumor(noticia.valor_humor)} tamano={38} />
               <strong className={`texto-${tipoHumor(noticia.valor_humor)}`}>{formatoHumor(noticia.valor_humor)}</strong>
               <span className="noticia-tipo">{NOMBRE_TIPO[tipoHumor(noticia.valor_humor)]}</span>
+              {/* HU-SENT-002-v5: humor completado por el modelo de ML. */}
+              {noticia.metodo_calculo === 'ml' && (
+                <span className="noticia-ml" title="Humor calculado por el modelo de ML">
+                  ML
+                </span>
+              )}
             </div>
             <div className="noticia-cuerpo">
               <a className="noticia-titulo" href={noticia.enlace_original} target="_blank" rel="noreferrer">

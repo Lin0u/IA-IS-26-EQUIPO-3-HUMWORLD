@@ -139,6 +139,8 @@ def test_con_modelo_ml_tambien_registra_coincidencias(db, monkeypatch):
     monkeypatch.setattr(settings, "sentimiento_timeout_ml_segundos", 1.0)
     _terminos(db, ("guerra", -8, "es"), ("victoria", 6, "es"))
     noticia = _noticia(db, _fuente(db), "guerra y victoria", "es")
+    # HU-SENT-002-v5: el modelo solo calcula si no se alcanza el mínimo (aquí 3).
+    monkeypatch.setattr(settings, "sentimiento_minimo_terminos_defecto", 3)
     procesar_noticias(db, [noticia], proveedor_ml=_ModeloOk())
     assert (noticia.metodo_calculo, noticia.valor_humor) == (METODO_ML, 5.0)
     assert _coincidencias(db, noticia) == {"guerra", "victoria"}

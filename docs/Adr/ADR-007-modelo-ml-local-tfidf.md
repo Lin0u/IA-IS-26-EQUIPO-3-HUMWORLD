@@ -167,6 +167,8 @@ Es la Alternativa A de ADR-004, que en su momento se descartó por su menor riqu
 
 Con un modelo activo, HU-SENT-002-v3 calcula por ML **todas** las noticias no excluidas por la lista de HU-SENT-009, **incluidas** las que el diccionario deja sin humor por no tener términos o tener menos que el mínimo (HU-SENT-007-v4). Hoy son la mayoría de las noticias sin humor. Un modelo entrenado solo con noticias que sí tienen humor por diccionario les asignará valores cercanos a la media del entrenamiento, que hoy es levemente negativa. Esto **sube la cobertura** pero puede **sesgar el humor global** hacia ese valor medio. Este comportamiento no lo introduce este ADR: ya existía con Gemini. Pero hasta ahora nunca se había activado un modelo. Se registra como **decisión pendiente de la PO** en HU-SENT-002-v4, con tres opciones: (a) mantenerlo; (b) usar ML solo en noticias con al menos el mínimo de términos; (c) usar ML solo en las que el diccionario no puede evaluar.
 
+**Resuelto (2026-11-29):** la PO eligió la opción **(c)** (HU-SENT-002-v5). El diccionario decide siempre que la noticia alcanza el mínimo de términos y el modelo solo completa las que no lo alcanzan, así que ya no reemplaza valores exactos del diccionario. El sesgo hacia la media se mantiene en esas noticias completadas y debe declararse al presentar los resultados.
+
 ---
 
 ## Historias de usuario relacionadas
@@ -190,3 +192,4 @@ Con un modelo activo, HU-SENT-002-v3 calcula por ML **todas** las noticias no ex
 | v1.2 | 2026-11-28 | Actualiza la referencia contractual de v1.6.0 a v1.7.0, que ya incluye los cambios de HU-SENT-010. |
 | v1.3 | 2026-11-28 | Se registra la ratificación formal del ADR-007 por el equipo. |
 | v1.4 | 2026-11-28 | Se marcan como ratificados los hiperparámetros, `Ridge(alpha=1.0)` y timeout local de 3 segundos incluidos en la decisión. |
+| v1.5 | 2026-11-29 | Se registra la decisión de la PO sobre el riesgo de producto: opción (c), el modelo solo completa las noticias bajo el mínimo de términos (HU-SENT-002-v5). Sin cambios en la Decisión de arquitectura. |
