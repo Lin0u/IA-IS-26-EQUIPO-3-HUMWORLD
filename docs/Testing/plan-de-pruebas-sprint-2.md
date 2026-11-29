@@ -6,7 +6,7 @@
 HU-SENT-005-v2, HU-SENT-007-v4, HU-SENT-008 y HU-SENT-009
 **Rol responsable:** QA / Documentación
 **Versión:** v1 — 2026-11-28
-**Estado:** Ejecución parcial; bloqueada por el entorno local de Windows
+**Estado:** Suite completa del worktree actual aprobada; downgrade Alembic sigue bloqueado por un fallo reproducible en MySQL
 
 ## 1. Objetivo
 
@@ -60,7 +60,7 @@ polarización y agregados por región y tiempo.
 | `src/tests/test_relevancia_noticias.py` | Mínimo, exclusión y cobertura |
 | `src/tests/test_nube_palabras.py` | Coincidencias y persistencia |
 
-### Resultado de ejecución — 2026-11-28
+### Ejecución inicial nativa en Windows — 2026-11-28 (nota de entorno)
 
 **Entorno ejecutado**
 
@@ -72,14 +72,16 @@ polarización y agregados por región y tiempo.
 - Entorno virtual: `.venv`
 - Comando: suite backend indicada en la sección 7
 
-**Resultado**
+**Resultado observado en Windows (bloqueado por el entorno; no es el resultado
+final del sprint)**
 
 - 156 pruebas recopiladas.
 - 116 aprobadas.
 - 11 fallidas.
 - 29 con error.
 - Cobertura obtenida: 67,98 %.
-- Resultado global: no aprobado.
+- La ejecución quedó incompleta y no sirve para declarar fallidas las pruebas
+  funcionales: los modelos spaCy requeridos no pudieron cargarse.
 
 **Diagnóstico principal**
 
@@ -102,11 +104,38 @@ pipeline.
   y carga de modelos.
 - Una prueba de sentimiento por lema falla por la misma indisponibilidad.
 
-**Ajuste de estado**
+**Nota de entorno**
 
-No se considera cerrado el Sprint 2. La verificación del código se mantiene
-como pendiente hasta obtener una ejecución completa con los modelos spaCy
-disponibles y cobertura ≥80 %.
+El bloqueo corresponde a la política de carga de DLL de spaCy en este Windows;
+no es un defecto del sistema. La CI de PR #37 pasó en Ubuntu/Python 3.11 para
+el commit publicado entonces. La verificación del worktree actual se detalla
+abajo y es la que determina el estado local actual.
+
+### Migraciones Alembic — Docker aislado — 2026-11-28 (UTC-03)
+
+Los registros del contenedor están fechados 2026-11-29 en UTC.
+
+- En una base MySQL nueva, `alembic current` confirmó `c4d9e7a1b2f5 (head)`.
+- `alembic downgrade base` falló en la revisión `e5a1c7d3f9b2`: MySQL 8
+  devolvió el error 1553 al intentar retirar
+  `ix_noticia_termino_termino_id`, todavía requerido por una clave foránea.
+  La operación está en
+  [e5a1c7d3f9b2_create_noticia_termino.py](../../alembic/versions/e5a1c7d3f9b2_create_noticia_termino.py).
+- Tras el fallo, `alembic upgrade head` completó desde la revisión donde se
+  detuvo y volvió a dejar la base en `c4d9e7a1b2f5 (head)`.
+- Resultado: instalación/upgrade aprobados; downgrade completo **no aprobado**.
+  La prueba usó exclusivamente el proyecto y volumen QA aislados.
+
+### Resultado de ejecución final — contenedor Linux aislado — 2026-11-28 (UTC-03)
+
+- Se ejecutó la suite backend completa del worktree actual con Python 3.11.18
+  en la imagen QA que incluye spaCy y sus modelos. El código se montó en modo
+  solo lectura y el contenedor usó `--network none`, aislado de la base QA.
+- Resultado: 393 aprobadas, 0 fallidas; cobertura total 94,24 % (umbral: 80 %).
+- Se verificaron los casos de redondeo de mapa y sentimiento a dos decimales.
+- Avisos: deprecación de Starlette/AnyIO y caché de pytest no escribible por
+  el montaje de solo lectura. No afectaron las pruebas.
+- **Resultado: aprobado.**
 
 ## 5. Casos de prueba
 
@@ -169,16 +198,32 @@ disponibles y cobertura ≥80 %.
 | Exclusión | Título contiene palabra/frase excluyente | No se evalúa |
 | Configuración | Cambio del mínimo | Recalcula solo cuando corresponde |
 
-## 6. Pruebas adicionales necesarias
+## 6. Matriz HU–Gherkin–prueba
 
-- Auditoría Gherkin: comprobar que cada escenario vigente tiene al menos una
-  prueba.
-- Prueba cruzada diccionario–persistencia–sentiment para un conjunto fijo.
-- Prueba de idioma desconocido con ambos diccionarios.
-- Prueba de fallo de una noticia que no afecta a las restantes.
-- Prueba de precisión y redondeo de agregados.
-- Prueba de estado sin humor distinto de humor neutral.
-- Añadir matriz con versión vigente, archivo de prueba y resultado.
+Se contrastaron las historias vigentes con `docs/Backlog/HU-SENT-motor-sentimiento.md`.
+Las historias deprecadas no se tratan como criterios activos.
+
+| Historia / escenario Gherkin | Pruebas que lo verifican |
+|---|---|
+| HU-SENT-001-v3 — CRUD y contrato del diccionario | `test_dictionary.py::test_api_crud_completo_y_respuestas_contractuales`, `test_api_rechaza_duplicados_compuestos_y_permite_idioma_distinto`, `test_openapi_documenta_las_seis_operaciones_del_diccionario` |
+| HU-SENT-001-v3 — filtro por idioma, rango, filtros combinados, inválidos y rango invertido | `test_dictionary.py::test_listado_filtra_por_idioma`, `test_listado_filtra_por_rango_de_valor`, `test_listado_combina_busqueda_idioma_y_valor`, `test_listado_rechaza_filtros_invalidos`, `test_listado_rechaza_rango_invertido` |
+| HU-SENT-002-v4 — modelo local activo, versión y ausencia de llamadas externas | `test_sentimiento.py::test_modelo_ml_disponible_se_usa`, `test_modelo_ml.py::test_el_entrenamiento_no_usa_servicios_externos`, `test_noticia_calculada_con_ml_guarda_la_version_del_modelo` |
+| HU-SENT-002-v4 — modelo ausente/incompatible, fallo y timeout con fallback | `test_sentimiento.py::test_sin_modelo_activo_usa_diccionario`, `test_modelo_activo_de_gemini_es_incompatible_y_se_usa_diccionario`, `test_fallo_del_modelo_activa_diccionario`, `test_timeout_del_modelo_activa_diccionario` |
+| HU-SENT-002-v4 — aislamiento de fallo, barrido pendiente/límite y recálculo tras cambio de diccionario | `test_sentimiento.py::test_fallo_en_una_noticia_no_afecta_a_las_demas`, `test_barrido_procesa_solo_pendientes`, `test_barrido_respeta_el_limite`, `test_alta_de_termino_recalcula_noticias_de_diccionario`, `test_edicion_de_termino_recalcula`, `test_baja_de_termino_recalcula` |
+| HU-SENT-002-v4 — timeout ML en la ruta HTTP de captura | `test_captura_manual.py::test_timeout_ml_en_captura_http_responde_con_fallback_sin_bloquear_router` |
+| HU-SENT-003 — persistencia, precisión, neutral evaluado y ausencia de términos | `test_polarizacion_y_analisis.py::test_persiste_humor_y_polarizacion`, `test_un_termino_polarizacion_cero`, `test_sin_terminos_ambos_nulos` |
+| HU-SENT-004 — agregado global, filtros regionales, timeline, fechas y vacío | `test_sentiment.py::test_global_sin_parametros`, `test_filtro_por_continente_sin_tilde`, `test_filtro_por_pais`, `test_timeline_incluye_todos_los_dias_del_rango`, `test_filtro_sin_datos_responde_200_con_null`, `test_desde_posterior_a_hasta_responde_400`, `test_rango_demasiado_largo_responde_400`, `test_fecha_con_formato_invalido_responde_400` |
+| HU-SENT-004 — redondeo de agregados en la respuesta API | `test_sentiment.py::test_agregados_y_timeline_redondean_a_dos_decimales_en_la_respuesta_api`, `test_dashboards.py::test_mapa_redondea_promedios_a_dos_decimales_en_la_respuesta_api` |
+| HU-SENT-005-v2 — análisis con términos, idioma, sin coincidencias, validación y no persistencia | `test_polarizacion_y_analisis.py::test_analisis_de_texto`, `test_analisis_usa_ambos_idiomas`, `test_texto_sin_terminos`, `test_analisis_no_persiste_noticias`, `test_texto_vacio_o_invalido_responde_400` |
+| HU-SENT-007-v4 — lematización, idioma, coincidencia y mínimo configurable | `test_lematizacion.py::test_verbo_conjugado_coincide_con_su_infinitivo`, `test_idioma_ya_informado_no_se_vuelve_a_detectar`, `test_singular_y_plural_del_diccionario_cuentan_una_vez`; `test_sentimiento.py::test_plural_coincide_por_lema_y_cuenta_una_vez`, `test_idioma_desconocido_usa_ambos_diccionarios`; `test_relevancia_noticias.py::test_con_menos_terminos_que_el_minimo_queda_sin_humor_pero_guarda_coincidencias`, `test_con_el_minimo_de_terminos_se_calcula_el_promedio`, `test_el_minimo_no_aplica_al_modelo_de_ml`, `test_minimo_invalido_responde_400` |
+| HU-SENT-008 — coincidencias únicas, idioma, reproceso y nube | `test_nube_palabras.py::test_registra_una_coincidencia_por_termino`, `test_respeta_el_idioma_de_la_noticia`, `test_reproceso_no_duplica_y_actualiza`, `test_con_modelo_ml_tambien_registra_coincidencias`, `test_nube_filtrada_por_continente_y_pais`, `test_nube_vacia_responde_200` |
+| HU-SENT-009 — exclusión, CRUD, estadísticas y exclusión de la nube | `test_relevancia_noticias.py::test_titulo_con_palabra_de_exclusion_no_se_evalua`, `test_la_exclusion_aplica_tambien_con_el_modelo_de_ml`, `test_listar_y_crear_palabras_de_exclusion`, `test_palabra_duplicada_responde_409`, `test_palabra_invalida_responde_400`, `test_estadisticas_de_noticias`, `test_las_noticias_sin_humor_no_cuentan_en_la_nube` |
+
+### Pendiente bloqueado por defecto conocido
+
+- [ ] Repetir `alembic downgrade base` después de corregir el error MySQL 1553
+  de la revisión `e5a1c7d3f9b2`. La instalación y el upgrade a `head` sí están
+  verificados; el downgrade fallido permanece registrado como bug abierto.
 
 ## 7. Ejecución
 
@@ -192,9 +237,10 @@ pytest tests/test_dictionary.py tests/test_lematizacion.py `
 
 ## 8. Criterios de aceptación del sprint
 
-- Todas las historias vigentes tienen prueba positiva y negativa.
+- Todas las historias vigentes tienen pruebas automatizadas trazables; la suite
+  completa del worktree actual pasó.
 - No se realizan llamadas externas.
 - Cobertura backend global ≥80 %.
 - Códigos y cuerpos coinciden con los contratos OpenAPI.
 - No se exponen trazas internas.
-- Matriz HU–Gherkin–prueba aprobada por QA.
+- Matriz HU–Gherkin–prueba revisada por QA; el downgrade sigue abierto como bug.

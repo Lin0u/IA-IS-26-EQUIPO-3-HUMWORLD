@@ -1,3 +1,6 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+
 import httpx
 import pytest
 import respx
@@ -10,8 +13,10 @@ from app.database import Base, get_db
 from app.models.canal import CanalNoticias
 from app.models.fuente import EstadoCircuitBreaker, FuenteRSS
 from app.models.noticia import Noticia
+from app.models.termino_diccionario import TerminoDiccionario
 from app.repositories.fuentes import FuenteRSSRepository
 from app.services.captura_service import ejecutar_captura
+from app.core.config import settings
 from app.main import app
 
 
@@ -280,3 +285,69 @@ async def test_captura_manual_con_circuito_abierto_que_falla_reabre(
     database_session.expire_all()
     fuente = database_session.get(FuenteRSS, 32)
     assert fuente.estado_circuit_breaker == EstadoCircuitBreaker.ABIERTO
+
+
+@respx.mock
+def test_timeout_ml_en_captura_http_responde_con_fallback_sin_bloquear_router(
+    client, database_session, monkeypatch
+):
+    url = "https://example.test/timeout-ml.xml"
+    crear_fuente(database_session, 41, url)
+    database_session.add_all(
+        [
+            TerminoDiccionario(palabra="guerra", idioma="es", valor=-8),
+            TerminoDiccionario(palabra="victoria", idioma="es", valor=6),
+        ]
+    )
+    database_session.commit()
+    session_factory = sessionmaker(
+        bind=database_session.get_bind(), autoflush=False, autocommit=False
+    )
+    monkeypatch.setattr("app.services.captura_service.SessionLocal", session_factory)
+    monkeypatch.setattr(settings, "sentimiento_timeout_ml_segundos", 0.05)
+    monkeypatch.setattr(
+        "app.services.sentimiento_service.lematizacion.detectar_idioma",
+        lambda _texto: "es",
+    )
+
+    prediccion_iniciada = Event()
+    liberar_prediccion = Event()
+
+    class ModeloBloqueado:
+        def predecir(self, _texto):
+            prediccion_iniciada.set()
+            liberar_prediccion.wait(timeout=2)
+            return 5.0
+
+    proveedor = ModeloBloqueado()
+    monkeypatch.setattr(
+        "app.services.sentimiento_service.obtener_proveedor_ml_activo",
+        lambda _db: proveedor,
+    )
+    respx.get(url).mock(
+        return_value=httpx.Response(
+            200,
+            content=feed_xml(
+                "timeout-ml",
+                "Guerra y victoria",
+                "https://example.test/timeout-ml",
+            ),
+            headers={"content-type": "application/rss+xml"},
+        )
+    )
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        respuesta_futura = executor.submit(
+            client.post, "/api/v1/sources/41/captures"
+        )
+        try:
+            assert prediccion_iniciada.wait(timeout=1)
+            respuesta = respuesta_futura.result(timeout=1)
+        finally:
+            liberar_prediccion.set()
+
+    assert respuesta.status_code == 201
+    assert respuesta.json()["noticias_nuevas"] == 1
+    database_session.expire_all()
+    noticia = database_session.execute(select(Noticia)).scalars().one()
+    assert (noticia.metodo_calculo, noticia.valor_humor) == ("diccionario", -1.0)

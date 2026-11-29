@@ -86,6 +86,19 @@ def test_global_sin_parametros(client, datos):
     assert cuerpo["serie_temporal"] is None
 
 
+def test_agregados_y_timeline_redondean_a_dos_decimales_en_la_respuesta_api(client, db):
+    fuente = _fuente(db, "Europa")
+    for dia, valor in ((16, 0.0), (16, 0.0), (16, 1.0)):
+        _noticia(db, fuente, valor, dia)
+
+    cuerpo = client.get("/api/v1/sentiment?desde=2026-10-16&hasta=2026-10-16").json()
+
+    assert cuerpo["humor_promedio"] == 0.33
+    assert cuerpo["serie_temporal"] == [
+        {"fecha": "2026-10-16", "humor_promedio": 0.33, "cantidad_noticias_evaluadas": 3}
+    ]
+
+
 def test_filtro_por_continente_sin_tilde(client, datos):
     cuerpo = client.get("/api/v1/sentiment?continente=america").json()
     assert (cuerpo["humor_promedio"], cuerpo["cantidad_noticias_evaluadas"]) == (3.0, 2)
