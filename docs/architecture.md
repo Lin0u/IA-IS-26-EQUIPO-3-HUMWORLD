@@ -97,16 +97,21 @@ Entidades implementadas (`src/app/models/`), con sus migraciones en
 - **TerminoDiccionario** (EPIC-SENT): id, palabra, idioma (es/en), valor (-10 a +10).
 - **CoincidenciaTermino** (EPIC-SENT, tabla `noticia_termino`, HU-SENT-008):
   composición con Noticia (clave compuesta noticia_id + termino_id).
-- **ModeloSentimiento** (EPIC-SENT, HU-SENT-006-v2, HU-SENT-010): id, version,
+- **ModeloSentimiento** (EPIC-SENT, HU-SENT-006-v3, HU-SENT-010): id, version,
   ruta_archivo, modelo_embeddings_usado, mae_evaluacion, fecha_entrenamiento,
   activo, cantidad_noticias, mae_referencia. `modelo_embeddings_usado` es un
   nombre heredado; desde ADR-007 almacena el identificador de representación
   TF-IDF, por ejemplo `tfidf-1-2`.
 - **Configuracion** (EPIC-ADMIN): parámetros clave-valor (periodicidad del cron,
-  caducidad de noticias).
+  caducidad de noticias, mínimo de términos).
+- **PalabraExclusion** (EPIC-SENT, HU-SENT-009): palabras o frases que excluyen
+  una noticia del cálculo de humor.
+- **EjecucionCaptura** (EPIC-RSS, HU-RSS-011): historial de ejecuciones de
+  captura (origen automática o manual, inicio, fin, fuentes, errores, noticias
+  nuevas). Sin relaciones persistidas.
 
-Relaciones UML: CanalNoticias ◆── FuenteRSS (composición); FuenteRSS ── Noticia
-(agregación); Noticia ◆── CoincidenciaTermino (composición);
+Relaciones UML: CanalNoticias ◆── FuenteRSS (composición); FuenteRSS ◆── Noticia
+(composición desde HU-RSS-005-v2: eliminar una fuente borra sus noticias); Noticia ◆── CoincidenciaTermino (composición);
 TerminoDiccionario ──< CoincidenciaTermino (referencia); ModeloSentimiento ──o
 Noticia (agregación). Detalle del modelo de datos completo en
 `docs/UML/diagrama-clases.md`.
@@ -130,7 +135,7 @@ cada contrato en `docs/Contratos/`.
 
 - **Canales y fuentes (EPIC-RSS):** `POST/GET /channels`, `GET /channels/{id}`;
   `POST/GET /sources`, `GET/PUT/PATCH/DELETE /sources/{id}`;
-  `POST /sources/{id}/captures`, `POST /captures`. (`contrato-canales-fuentes-rss.openapi.yaml`.)
+  `POST /sources/{id}/captures`, `POST /captures`, `GET /captures` (historial, HU-RSS-011). (`contrato-canales-fuentes-rss.openapi.yaml`.)
 - **Configuración (EPIC-RSS/EPIC-ADMIN):** `GET/PUT /config`. (Mismo contrato.)
 - **Diccionario y sentimiento (EPIC-SENT):** `GET/POST /dictionary`,
   `GET/PUT/PATCH/DELETE /dictionary/{id}`; `GET /sentiment` (global, continente,
@@ -141,7 +146,8 @@ cada contrato en `docs/Contratos/`.
 - **Dashboards (EPIC-DASH):** `GET /dashboards/map`, `GET /dashboards/word-cloud`.
   (`contrato-dashboards.openapi.yaml`.)
 - **Noticias (EPIC-DASH/EPIC-ADMIN):** `GET /news`, `GET /news/{id}`,
-  `GET /news/statistics`, `DELETE /news` (purgado manual).
+  `GET /news/statistics`, `DELETE /news` (purgado manual), `DELETE /news/{id}`
+  (HU-ADMIN-005). `GET /news` acepta `metodo` (diccionario o ml, HU-DASH-002-v4).
   (`contrato-noticias.openapi.yaml`.)
 - **Operativo:** `GET /health` — estado del sistema; informa además si los
   modelos de spaCy (lematización) están cargados.
@@ -157,9 +163,10 @@ Registrados en `src/app/jobs/scheduler.py`, iniciados en el `lifespan` de la app
 
 - **Captura automática** (HU-RSS-006): recorre las fuentes activas según la
   periodicidad configurable (por defecto cada 30 minutos).
-- **Barrido de humor** (HU-SENT-002-v4): procesa noticias con
-  `metodo_calculo = NULL`; primera ejecución 1 minuto tras arrancar, luego cada
-  30 minutos.
+- **Barrido de humor** (HU-SENT-002-v5, HU-SENT-006-v3): procesa noticias con
+  `metodo_calculo = NULL`, por lotes de 500 hasta vaciar la cola (máximo 20
+  lotes); primera ejecución 1 minuto tras arrancar, luego cada 30 minutos.
+  Entrenar un modelo nuevo lo adelanta.
 - **Purgado de noticias caducadas** (HU-ADMIN-002): primera ejecución 5 minutos
   tras arrancar, luego cada 24 horas.
 
@@ -242,3 +249,4 @@ por correo, expansión automática del diccionario por LLM) no están implementa
 | v3 | 2026-11-17 | ADR-007: el camino de ML pasa a TF-IDF + Ridge local, sin Google Gemini ni `GEMINI_API_KEY` (secciones 2, 9 y 11). |
 | v3.1 | 2026-11-17 | HU-SENT-010: campos `cantidad_noticias` y `mae_referencia` en ModeloSentimiento y endpoints del modelo activo (secciones 5 y 6). |
 | v3.2 | 2026-11-28 | Sincronización de referencias a ADR-001..007, globo D3/`d3-geo`, identificador TF-IDF heredado y endpoints de exclusiones/estadísticas con el código y contratos actuales. |
+| v3.3 | 2026-11-29 | Checklist de verificación técnica (punto 15): modelo de datos con PalabraExclusion y EjecucionCaptura, FuenteRSS ◆── Noticia como composición (HU-RSS-005-v2), endpoints `GET /captures`, `DELETE /news/{id}` y filtro `metodo`, y barrido por lotes (HU-SENT-006-v3). |

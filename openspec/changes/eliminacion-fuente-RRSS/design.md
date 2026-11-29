@@ -1,3 +1,5 @@
+> **Nota (2026-11-29): change superado por HU-RSS-005-v2.** Este change se conserva como registro de lo que se especificó e implementó en su momento. Por decisión de la PO del 2026-11-29 (checklist de validación funcional, punto 5), `DELETE /api/v1/sources/{id}` mantiene la baja lógica de la fuente pero ahora **borra sus noticias** y las coincidencias de esas noticias, y la relación `FuenteRSS` → `Noticia` pasa a ser composición. Ver `docs/Backlog/HU-RSS-captura.md` (HU-RSS-005-v2), `docs/UML/diagrama-clases.md` y `contrato-canales-fuentes-rss.openapi.yaml` v1.10.0.
+
 ## Context
 
 `FuenteRSS` tiene un campo `activo` y una relación con `Noticia` cuya FK no permite quedar nula. El modelo documenta `FuenteRSS` -> `Noticia` como agregación, por lo que las noticias históricas deben sobrevivir al ciclo de vida operativo de la fuente. El router DELETE es actualmente un stub. Véanse [proposal.md](proposal.md) y [spec.md](specs/eliminacion-fuente-rss/spec.md) para el contrato acordado.

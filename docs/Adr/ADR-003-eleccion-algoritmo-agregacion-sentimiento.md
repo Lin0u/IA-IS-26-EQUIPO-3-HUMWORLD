@@ -182,7 +182,7 @@ El algoritmo decidido en este ADR está implementado en el código, sin cambios 
 
 ## Historias de usuario relacionadas
  
-HU-SENT-007-v4 *(puntos 5 y 7)*, HU-SENT-009 *(punto 7)*, HU-SENT-008, HU-SENT-001, HU-SENT-002-v4, HU-SENT-003, HU-SENT-004, HU-SENT-005-v2, HU-SENT-006-v2 *(solo en la parte de fallback a diccionario; su arquitectura vigente de ML está en `ADR-007-modelo-ml-local-tfidf.md`, fuera del alcance de este ADR)*.
+HU-SENT-007-v4 *(puntos 5 y 7)*, HU-SENT-009 *(punto 7)*, HU-SENT-008, HU-SENT-001, HU-SENT-002-v5, HU-SENT-003, HU-SENT-004, HU-SENT-005-v2, HU-SENT-006-v3 *(solo en la parte de diccionario; su arquitectura vigente de ML está en `ADR-007-modelo-ml-local-tfidf.md`, fuera del alcance de este ADR)*.
  
 ---
  
@@ -199,3 +199,4 @@ HU-SENT-007-v4 *(puntos 5 y 7)*, HU-SENT-009 *(punto 7)*, HU-SENT-008, HU-SENT-0
 | v1.6 | 2026-11-11 | Corrección en el punto 6, sub-punto 3: un mismo lema cuenta una sola vez aunque el diccionario tenga varias de sus formas (singular y plural). Cumple lo que ya exigía el punto 1 (términos únicos por concepto). Las noticias calculadas por diccionario se marcan para recálculo (migración `b7e2c4a9d1f3`). Sin cambios en la Decisión principal ni en el Estado. |
 | v1.7 | 2026-11-28 | Sincroniza las referencias vigentes al modelo ML con ADR-007: TF-IDF + Ridge local, sin dependencia externa, timeout local y fallback a diccionario. La integración Gemini permanece solo como antecedente histórico en ADR-004. |
 | v1.8 | 2026-11-28 | Se registra la ratificación formal del ADR-003 por el equipo. |
+| v1.9 | 2026-11-29 | Editorial (checklist de verificación técnica, punto 15): las historias relacionadas pasan a las versiones vigentes HU-SENT-002-v5 y HU-SENT-006-v3. Sin cambios en la decisión. |
