@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -125,6 +125,33 @@ class NoticiaRepository:
             resultado = db.execute(
                 update(Noticia)
                 .where(Noticia.metodo_calculo.in_(metodos_calculo))
+                .values(metodo_calculo=None)
+                .execution_options(synchronize_session=False)
+            )
+            db.commit()
+        except SQLAlchemyError:
+            db.rollback()
+            raise
+        return resultado.rowcount
+
+    def marcar_para_recalculo_por_modelo(self, db: Session) -> int:
+        """HU-SENT-006-v3: vuelve pendientes las noticias que decide el modelo de ML.
+
+        Son las calculadas con ML y las que el diccionario dejó sin humor por
+        falta de términos (sin términos o bajo el mínimo): con un modelo nuevo,
+        unas cambian de valor y las otras pueden recibir uno (HU-SENT-002-v5).
+        Las excluidas por la lista (HU-SENT-009) no se tocan. Igual que
+        marcar_para_recalculo, conserva valor_humor hasta el recálculo.
+        """
+        sin_humor_por_terminos = and_(
+            Noticia.metodo_calculo == "diccionario",
+            Noticia.valor_humor.is_(None),
+            or_(Noticia.motivo_exclusion.is_(None), Noticia.motivo_exclusion == "minimo_terminos"),
+        )
+        try:
+            resultado = db.execute(
+                update(Noticia)
+                .where(or_(Noticia.metodo_calculo == "ml", sin_humor_por_terminos))
                 .values(metodo_calculo=None)
                 .execution_options(synchronize_session=False)
             )

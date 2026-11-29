@@ -191,3 +191,26 @@ def test_el_script_carga_un_csv_indicado_por_ruta(session_factory):
         assert _contar(db) == len(leer_csv(RUTA_LEXICO))
     finally:
         db.close()
+
+
+RUTA_CANDIDATAS = seed_diccionario.RUTA_DATASET.parent / "lexico_candidatas_2026-11-29.csv"
+
+# Criterio 7 de Dataset-lexico-noticias.md: nunca etiquetas de actores o ideologías.
+ETIQUETAS_PROHIBIDAS = {
+    "izquierda", "derecha", "ultraderecha", "progresista", "conservador", "conservadora", "liberal",
+    "socialista", "comunista", "democrata", "republicano", "populista", "nacionalista",
+    "democrat", "republican", "liberal", "conservative", "socialist", "communist", "populist",
+}
+
+
+def test_segunda_ampliacion_es_valida_y_no_repite_terminos():
+    # Dataset-lexico-noticias.md v1.3, sección 7.
+    nuevas = leer_csv(RUTA_CANDIDATAS)
+    previas = leer_csv(seed_diccionario.RUTA_DATASET) + leer_csv(RUTA_LEXICO)
+    existentes = {_clave(f["palabra"], f["idioma"]) for f in previas}
+    claves = [_clave(f["palabra"], f["idioma"]) for f in nuevas]
+    assert len(nuevas) == 156
+    assert len(claves) == len(set(claves))
+    assert not set(claves) & existentes
+    assert not {c[0] for c in claves} & ETIQUETAS_PROHIBIDAS
+    assert all(-10 <= f["valor"] <= 10 and f["valor"] != 0 and f["valor"] % 2 == 0 for f in nuevas)

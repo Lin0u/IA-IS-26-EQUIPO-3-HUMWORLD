@@ -12,7 +12,7 @@ from app.database import SessionLocal
 from app.services.captura_service import ejecutar_captura_todas_las_activas
 from app.services.configuracion_service import consultar_configuracion
 from app.services.purgado_service import purgar_por_caducidad
-from app.services.sentimiento_service import procesar_pendientes
+from app.services.sentimiento_service import procesar_todas_las_pendientes
 
 logger = logging.getLogger(__name__)
 
@@ -48,10 +48,13 @@ async def _ejecutar_captura_automatica() -> None:
 
 
 def _ejecutar_barrido_humor() -> None:
-    """Barrido de respaldo de HU-SENT-002-v2: noticias sin humor calculado."""
+    """Barrido de respaldo de HU-SENT-002-v2: noticias sin humor calculado.
+
+    Desde HU-SENT-006-v3 vacía la cola por lotes en cada ejecución.
+    """
     db: Session = SessionLocal()
     try:
-        procesar_pendientes(db)
+        procesar_todas_las_pendientes(db)
     except SQLAlchemyError:
         logger.exception("El barrido de humor no pudo leer las noticias pendientes")
     finally:
@@ -138,3 +141,14 @@ def reprogramar_periodicidad(minutos: int) -> None:
         # también calcula la próxima ejecución (ahora + la nueva periodicidad).
         # max_instances, coalesce y misfire_grace_time se conservan del add_job.
         scheduler.reschedule_job(CAPTURA_JOB_ID, trigger="interval", minutes=minutos)
+
+
+def adelantar_barrido_humor() -> None:
+    """Ejecuta el barrido de humor ahora, sin esperar su próximo turno (HU-SENT-006-v3).
+
+    Se usa tras activar un modelo nuevo. Si el scheduler no está corriendo
+    (pruebas, scripts), no hace nada: el barrido periódico lo retomará.
+    """
+    if scheduler.running and not _event_loop_closed():
+        scheduler.modify_job(BARRIDO_HUMOR_JOB_ID, next_run_time=datetime.now(timezone.utc))
+

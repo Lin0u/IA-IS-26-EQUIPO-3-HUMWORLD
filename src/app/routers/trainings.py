@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.jobs.scheduler import adelantar_barrido_humor
 from app.schemas.common import Error
 from app.schemas.modelo_sentimiento import ModeloSentimientoLeer, PrediccionCrear, PrediccionResultado
 from app.services.modelo_ml_service import (
@@ -48,13 +49,16 @@ def _error(status: int, codigo: str, mensaje: str) -> JSONResponse:
 def entrenar(db: Session = Depends(get_db)):
     """Entrena y activa una nueva versión del modelo de humor (HU-SENT-006-v2)."""
     try:
-        return entrenar_modelo(db)
+        modelo = entrenar_modelo(db)
     except DatosInsuficientesError as exc:
         return _error(
             409,
             "DATOS_INSUFICIENTES",
             f"Hay {exc.disponibles} noticias evaluadas por diccionario; se requieren {exc.umbral}.",
         )
+    # HU-SENT-006-v3: recalcula ya las noticias marcadas por el modelo nuevo.
+    adelantar_barrido_humor()
+    return modelo
 
 
 @router.get("/active", response_model=ModeloSentimientoLeer, responses={404: {"model": Error}})

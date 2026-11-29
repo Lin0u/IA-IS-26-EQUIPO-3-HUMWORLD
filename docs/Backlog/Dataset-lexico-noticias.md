@@ -2,8 +2,8 @@
 
 **Estado:** Propuesto y cargado en la base de datos local de la PO el 2026-11-12. Los valores siguen pendientes de revisión del equipo.
 **Origina en:** PDF de especificaciones §4.2.2 (diccionario de términos indexados, escala de -10 a +10) y HU-SENT-001 (gestión y carga del diccionario). Complementa a `Dataset-diccionario-inicial.md`.
-**Archivo de datos:** `src/scripts/data/lexico_noticias_propuesto.csv` (302 términos: 150 en inglés y 152 en español; 236 de la v1.0 y 66 de conducta política de la v1.2).
-**Versión del documento:** v1.2.
+**Archivo de datos:** `src/scripts/data/lexico_noticias_propuesto.csv` (302 términos: 150 en inglés y 152 en español; 236 de la v1.0 y 66 de conducta política de la v1.2) y `src/scripts/data/lexico_candidatas_2026-11-29.csv` (156 términos de la v1.3, sección 7).
+**Versión del documento:** v1.3.
 
 ## 1. Por qué hace falta
 
@@ -260,6 +260,41 @@ docker compose cp api:/tmp/candidatas.csv .
 |  |  | tráfico de influencias | -6 |
 |  |  | xenofobia | -8 |
 
+## 7. Segunda ampliación guiada por los datos (2026-11-29)
+
+**Archivo:** `src/scripts/data/lexico_candidatas_2026-11-29.csv` (156 términos: 39 en inglés y 117 en español). Cargado en la base local de la PO el 2026-11-29. Los valores son una propuesta pendiente de revisión del equipo.
+
+**De dónde salen.** Se corrió `scripts/candidatos_diccionario.py --top 150` sobre 2.020 noticias sin humor por falta de términos (mínimo 3); 601 tenían 2 términos y les faltaba uno solo. El ranking tenía 6.894 palabras. Igual que en la v1.2, las más frecuentes eran neutras (*say*, *new*, *year*, *gobierno*, *election*, *presidente*) y no se incluyeron: darles valor solo agrega ruido. Se eligieron a mano, entre las palabras que aparecen en al menos 3 noticias, solo las de tono claro, con los criterios de la sección 2:
+
+- **Escala:** valores pares de -10 a +10, iguales que AFINN × 2 y el resto del léxico.
+- **Criterio 7 (conductas, no actores):** no entran *demócrata*, *republicano*, *ultraderecha*, *izquierda*, *conservador* ni *liberal*, aunque estaban entre las candidatas más frecuentes. Sí entran conductas: *blanqueo*, *irregularidad*, *incumplimiento*, *polémica*.
+- **Ambiguas, descartadas:** *beat* (ganar o golpear), *fall* (caer u otoño), *surge*, *tráfico* (vehicular o de drogas), *fallo* (error o sentencia), *sueño*, *boom* (auge o explosión), *rally*.
+- **Lemas mal formados por spaCy, descartados:** *ciberataqu* e *inimaginabl*. Las palabras en español se cargan con tilde (*caída*, *conmoción*); la búsqueda no distingue tildes.
+- **Cota de recuperación:** sumando la columna *recupera* de las palabras elegidas, a lo más 274 de las 601 noticias a un término del mínimo. Es una cota superior: hay noticias que cuentan para varias palabras.
+
+**Puntos a revisar por el equipo:** *disparar* (-4: "disparar un arma" y también "los precios se disparan"; en ambos casos el tono es negativo), *infiel* e *infidelidad* (-4, frecuentes en notas de farándula), *demencia* (-4) y *morir* (-6).
+
+**Resultado (2026-11-29, mínimo 3, con modelo de ML activo, HU-SENT-002-v5).** Tras la carga se recalcularon 4.757 noticias: 2.465 (52 %) con humor por diccionario, 2.260 (47,5 %) completadas por el modelo de ML y 32 excluidas por la lista. El modelo reentrenado con las 2.465 noticias del diccionario bajó su error (MAE) de 1,33 a **1,23**, frente a 1,96 de predecir siempre la media (−37 %, antes −33 %). No es posible comparar con exactitud contra las 2.020 noticias sin humor de antes, porque entre ambas mediciones cambió el total de noticias (capturas nuevas y purgado).
+
+| Categoría | Inglés | Español |
+|---|---|---|
+| Conflicto y seguridad | *seize* (-2), *spy* (-2), *blast* (-4), *knife* (-4), *hack* (-4), *hacker* (-4) | *lastimar* (-6), *atacar* (-6), *bomba* (-6), *explosivo* (-4), *disparar* (-4), *arma* (-4), *golpe* (-4), *golpear* (-4), *batalla* (-4), *destrozar* (-6), *vandálico* (-6), *robo* (-6), *criminal* (-6), *delincuente* (-6), *pandilla* (-4), *droga* (-4), *narcótico* (-4), *cautiverio* (-6), *ciberataque* (-6), *espionaje* (-4), *infligir* (-4), *despojar* (-4), *recrudecer* (-4) |
+| Conducta política | *allege* (-2), *allegedly* (-2), *probe* (-2), *scrutiny* (-2), *backlash* (-4) | *presunto* (-2), *sospecha* (-4), *falso* (-4), *irregularidad* (-4), *incumplimiento* (-4), *ilegalmente* (-4), *blanqueo* (-6), *polémica* (-4), *polémico* (-4), *controversia* (-4), *criticar* (-4), *crítica* (-4), *denunciar* (-4), *impopular* (-4), *salpicar* (-2), *dimitir* (-2), *dimisión* (-2), *rechazar* (-2), *reclamar* (-2), *presión* (-2), *detener* (-2), *filtración* (-2) |
+| Economía | *recover* (+4), *decline* (-2), *shrink* (-2), *hike* (-2), *expensive* (-2), *closure* (-2), *shut* (-2) | *caída* (-4), *desplomar* (-4), *impago* (-4), *multa* (-4), *retroceso* (-4), *auge* (+4), *asequible* (+2) |
+| Sociedad | *festival* (+4), *holiday* (+2), *anniversary* (+2), *cooperation* (+2), *partnership* (+2), *assure* (+2), *concern* (-4), *challenging* (-2), *incident* (-2), *lose* (-4), *blow* (-2), *dismiss* (-2) | *positivo* (+4), *confianza* (+4), *alivio* (+4), *bienestar* (+4), *disfrutar* (+4), *fiesta* (+4), *amistad* (+4), *agradecer* (+4), *emotivo* (+4), *promesa* (+2), *aliado* (+2), *proteger* (+2), *favorito* (+2), *afectar* (-2), *afectado* (-2), *enfrentar* (-2), *obligar* (-2), *perder* (-4), *sufrir* (-4), *problema* (-4), *dificultad* (-4), *difícil* (-4), *error* (-4), *falla* (-4), *malo* (-4), *tensión* (-4), *urgencia* (-4), *alerta* (-4), *alertar* (-2), *advertir* (-2), *advertencia* (-2), *conmoción* (-4), *sacudir* (-4), *hundir* (-4), *revés* (-4), *debacle* (-6), *decepcionante* (-6), *insostenible* (-4), *atrapado* (-4), *retraso* (-2), *suspender* (-2), *suspensión* (-2), *abandonar* (-2), *duda* (-2), *deficiencia* (-4), *anomalía* (-2), *infidelidad* (-4), *infiel* (-4), *grosería* (-4) |
+| Salud | — | *demencia* (-4), *síntoma* (-2), *morir* (-6) |
+| Logros y noticias positivas | *resilience* (+4), *historic* (+2), *comeback* (+4), *debut* (+2), *shine* (+4), *enhance* (+2), *renew* (+2), *ambition* (+2) | *premio* (+4), *milagro* (+4), *ídolo* (+4), *honrar* (+4), *triunfal* (+6), *vencedor* (+4), *mejorar* (+4), *oportunidad* (+4), *solución* (+4), *rescatar* (+4), *valioso* (+4), *fortalecer* (+4), *reconocimiento* (+4) |
+| Desastres y clima | *storm* (-4) | — |
+
+**Carga:**
+
+```powershell
+docker compose cp .\src\scripts\data\lexico_candidatas_2026-11-29.csv api:/tmp/lexico_candidatas.csv
+docker compose exec api python -m scripts.seed_diccionario /tmp/lexico_candidatas.csv
+```
+
+Desde HU-SENT-006-v3 el barrido recalcula todas las noticias marcadas en una sola ejecución, y entrenar un modelo nuevo recalcula de inmediato las noticias que decide el modelo; ya no hace falta correr el recálculo a mano.
+
 ## Tabla de control de versiones
 
 | Versión | Fecha/Sesión | Motivo del cambio |
@@ -267,3 +302,4 @@ docker compose cp api:/tmp/candidatas.csv .
 | v1.0 | 2026-11-12 | Creación a pedido de la PO tras medir la cobertura con mínimo 3 (61 % de noticias sin humor por falta de términos). 236 términos de evento en 6 categorías, con valores propuestos pendientes de revisión del equipo. Se agrega al script `seed_diccionario` la opción de cargar otro CSV y pruebas de validez del léxico en `test_seed_diccionario.py`. |
 | v1.1 | 2026-11-12 | Se registra el resultado de la carga (864 → 964 noticias con humor) y se agrega la sección 5 con el script de palabras candidatas (`scripts/candidatos_diccionario.py`, con pruebas en `test_candidatos_diccionario.py`). Las tablas de términos pasan a la sección 6. |
 | v1.2 | 2026-11-12 | Decisión de la PO: las noticias políticas se evalúan por las conductas (corrupción, autoritarismo, discurso de odio…) y nunca por el actor o la ideología. Se agrega el criterio 7 y la categoría "Conducta política y discurso de odio" con 66 términos nuevos (el CSV pasa a 302). Se marca para revisión *fascist* (-4) del diccionario base. Hallazgo del script de candidatas: las 60 palabras más frecuentes en las noticias sin humor son neutras (*say*, *election*, *gobierno*), así que gran parte de esas noticias no tiene humor porque su tono es informativo, no porque falten términos. |
+| v1.3 | 2026-11-29 | Segunda ampliación guiada por `candidatos_diccionario.py`: 156 términos (39 en inglés, 117 en español) en `lexico_candidatas_2026-11-29.csv`, elegidos a mano entre 6.894 candidatas con los criterios de la sección 2 (sin etiquetas de actores, sin ambiguas). Resultado: 52 % de las noticias con humor por diccionario y el resto completado por el modelo de ML; MAE del modelo de 1,33 a 1,23. Nueva sección 7. Decisión de la PO del 2026-11-29. |

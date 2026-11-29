@@ -420,6 +420,34 @@ def procesar_pendientes(db: Session, limite: int | None = None) -> int:
     return procesar_noticias(db, pendientes)
 
 
+def procesar_todas_las_pendientes(db: Session, maximo_lotes: int | None = None) -> int:
+    """Barrido completo (HU-SENT-006-v3): repite procesar_pendientes hasta vaciar la cola.
+
+    Antes, el barrido procesaba un solo lote (500) cada 30 minutos, y tras un
+    cambio del diccionario o un modelo nuevo el recálculo de miles de noticias
+    tardaba horas. `maximo_lotes` acota una ejecución, para que un error que
+    deje noticias pendientes no haga un bucle infinito.
+    """
+    total = 0
+    for _ in range(maximo_lotes or settings.sentimiento_barrido_maximo_lotes):
+        procesadas = procesar_pendientes(db)
+        total += procesadas
+        if procesadas == 0:
+            break
+    return total
+
+
+def invalidar_calculos_modelo(db: Session) -> int:
+    """Marca para recálculo lo que decide el modelo de ML (HU-SENT-006-v3).
+
+    Se invoca al activar un modelo nuevo: las noticias calculadas con el
+    modelo anterior y las que quedaron sin humor por falta de términos.
+    """
+    marcadas = NoticiaRepository().marcar_para_recalculo_por_modelo(db)
+    logger.info("Modelo de ML activado: %s noticias marcadas para recálculo", marcadas)
+    return marcadas
+
+
 def invalidar_calculos_diccionario(db: Session) -> int:
     """Marca para recálculo las noticias calculadas con diccionario o con ML.
 
