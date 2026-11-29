@@ -3,7 +3,7 @@
 **Proyecto:** HumWorld — Equipo 3
 **Origen:** HU-RSS-009-v2 (`HU-RSS-captura.md` v1.12) y PDF de especificaciones, sección 4.2.1 ("carga inicial de fuentes RSS por continente").
 **Estado:** **Incorporado al seed, con aprobación pendiente.** El dataset ya está en `src/scripts/seed.py` (que lo referencia como v2.1); su aprobación formal queda en la revisión del pull request. Nota: los feeds RSS cambian de dirección sin aviso, así que conviene re-verificar las URLs la misma semana en que se ejecute el seed contra una base compartida.
-**Versión:** v3.0. **Fecha de verificación:** 2026-10-18 (fuentes 1 a 20) y 2026-11-29 (fuentes 21 a 46).
+**Versión:** v3.1. **Fecha de verificación:** 2026-10-18 (fuentes 1 a 20) y 2026-11-29 (fuentes 21 a 70).
 
 ---
 
@@ -91,7 +91,54 @@
 - **Desbalance de continentes:** América y Europa quedan con 4 fuentes cada uno, frente a 12 o 13 de los demás. Como el humor de cada continente es un promedio de sus noticias (ADR-003), el desbalance no sesga el valor de un continente, pero sí el humor global y la nube de palabras, que ahora tendrán más noticias de Asia, África y Oceanía.
 - **Mucha economía y deporte:** de las 26 fuentes nuevas, 11 son de economía y 9 de deporte, porque son las secciones que más medios publican como feed.
 
-**Cómo cargarlo en una base existente:** `docker compose exec api python -m scripts.seed`. La carga es idempotente: agrega solo los 12 canales y las 26 fuentes nuevos y omite lo que ya existe (prueba `test_dataset_v3_sobre_una_base_con_el_v2_solo_agrega_lo_nuevo`).
+**Cómo cargarlo en una base existente:** `docker compose exec api python -m scripts.seed`. La carga es idempotente: agrega solo los canales y fuentes nuevos y omite lo que ya existe (prueba `test_dataset_v3_sobre_una_base_con_el_v2_solo_agrega_lo_nuevo`).
+
+## 2c. Ampliación v3.1 (2026-11-29): Chile, México, Brasil, Reino Unido y Francia
+
+**Origen:** decisión de la PO del 2026-11-29: agregar los medios más conocidos de Chile, Brasil y México, en América, y de Inglaterra y Francia, en Europa.
+
+**Idioma:** el PDF limita el análisis a español e inglés, y el diccionario solo tiene esos dos idiomas (sección 1). Por eso, de Brasil y Francia se buscaron las **ediciones en inglés o español** de sus medios: Agência Brasil, Folha, France 24, Le Monde y RFI. Globo, Folha en portugués, Le Monde o Le Figaro en francés quedarían casi siempre sin humor.
+
+**Verificación (2026-11-29):** se usó el mismo método de la sección 2b (desde el contenedor de la API, con HTTP 200, al menos un ítem y el más reciente de los últimos 3 días). De 43 candidatos, pasaron 33. Se agregan 24, que son de sección y están al día.
+
+| # | Continente | Canal (`nombre`) | País | Idioma | URL del feed | Sección | `categoria_iptc` | Ítems | Ítem más reciente |
+|---|---|---|---|---|---|---|---|---|---|
+| 47 | América | La Tercera | Chile | es | `https://www.latercera.com/arc/outboundfeeds/rss/category/politica/?outputType=xml` | Política | `11000000` política | 24 | 2026-11-29 |
+| 48 | América | La Tercera | Chile | es | `https://www.latercera.com/arc/outboundfeeds/rss/category/pulso/?outputType=xml` | Pulso (negocios) | `04000000` economía, negocios y finanzas | 25 | 2026-11-29 |
+| 49 | América | La Tercera | Chile | es | `https://www.latercera.com/arc/outboundfeeds/rss/category/el-deportivo/?outputType=xml` | El Deportivo | `15000000` deporte | 35 | 2026-11-29 |
+| 50 | América | La Jornada | México | es | `https://www.jornada.com.mx/rss/politica.xml` | Política | `11000000` política | 22 | 2026-11-29 |
+| 51 | América | La Jornada | México | es | `https://www.jornada.com.mx/rss/economia.xml` | Economía | `04000000` economía, negocios y finanzas | 8 | 2026-11-29 |
+| 52 | América | La Jornada | México | es | `https://www.jornada.com.mx/rss/deportes.xml` | Deportes | `15000000` deporte | 9 | 2026-11-29 |
+| 53 | América | El Universal | México | es | `https://www.eluniversal.com.mx/arc/outboundfeeds/rss/category/cartera/?outputType=xml` | Cartera (economía) | `04000000` economía, negocios y finanzas | 5 | 2026-11-28 |
+| 54 | América | El Financiero | México | es | `https://www.elfinanciero.com.mx/arc/outboundfeeds/rss/category/economia/?outputType=xml` | Economía | `04000000` economía, negocios y finanzas | 2 | 2026-11-29 |
+| 55 | América | Expansión | México | es | `https://expansion.mx/rss/economia` | Economía | `04000000` economía, negocios y finanzas | 49 | 2026-11-28 |
+| 56 | América | Agência Brasil | Brasil | en | `https://agenciabrasil.ebc.com.br/en/rss/economia/feed.xml` | Economy (edición en inglés) | `04000000` economía, negocios y finanzas | 10 | 2026-11-27 |
+| 57 | Europa | BBC News | Reino Unido | en | `https://feeds.bbci.co.uk/news/politics/rss.xml` | Politics | `11000000` política | 62 | 2026-11-29 |
+| 58 | Europa | BBC News | Reino Unido | en | `https://feeds.bbci.co.uk/news/business/rss.xml` | Business | `04000000` economía, negocios y finanzas | 55 | 2026-11-29 |
+| 59 | Europa | BBC News | Reino Unido | en | `https://feeds.bbci.co.uk/news/health/rss.xml` | Health | `07000000` salud | 57 | 2026-11-29 |
+| 60 | Europa | BBC News | Reino Unido | en | `https://feeds.bbci.co.uk/news/science_and_environment/rss.xml` | Science & Environment | `13000000` ciencia y tecnología | 42 | 2026-11-29 |
+| 61 | Europa | BBC News | Reino Unido | en | `https://feeds.bbci.co.uk/sport/rss.xml` | Sport | `15000000` deporte | 54 | 2026-11-29 |
+| 62 | Europa | The Guardian | Reino Unido | en | `https://www.theguardian.com/politics/rss` | Politics | `11000000` política | 21 | 2026-11-29 |
+| 63 | Europa | The Guardian | Reino Unido | en | `https://www.theguardian.com/uk/business/rss` | Business | `04000000` economía, negocios y finanzas | 40 | 2026-11-29 |
+| 64 | Europa | The Guardian | Reino Unido | en | `https://www.theguardian.com/uk/sport/rss` | Sport | `15000000` deporte | 48 | 2026-11-29 |
+| 65 | Europa | The Independent | Reino Unido | en | `https://www.independent.co.uk/news/uk/politics/rss` | UK Politics | `11000000` política | 7 | 2026-11-29 |
+| 66 | Europa | France 24 | Francia | en | `https://www.france24.com/en/business-tech/rss` | Business / Tech | `04000000` economía, negocios y finanzas | 30 | 2026-11-27 |
+| 67 | Europa | France 24 | Francia | en | `https://www.france24.com/en/sport/rss` | Sport | `15000000` deporte | 30 | 2026-11-29 |
+| 68 | Europa | France 24 | Francia | es | `https://www.france24.com/es/econom%C3%ADa/rss` | Economía (edición en español) | `04000000` economía, negocios y finanzas | 30 | 2026-11-27 |
+| 69 | Europa | Le Monde in English | Francia | en | `https://www.lemonde.fr/en/politics/rss_full.xml` | Politics | `11000000` política | 20 | 2026-11-29 |
+| 70 | Europa | Le Monde in English | Francia | en | `https://www.lemonde.fr/en/economy/rss_full.xml` | Economy | `04000000` economía, negocios y finanzas | 20 | 2026-11-29 |
+
+**Resumen v3.1:** 34 canales y 70 fuentes. Se agregan 11 canales y 24 fuentes: América pasa de 4 a 14 y Europa de 4 a 18. Por idioma, entran 11 fuentes en español y 13 en inglés.
+
+**Descartados en la verificación del 2026-11-29:**
+- Verificados pero **generales** (mezclan temas): Diario Financiero (portada), El Universal Nación y El Financiero Nacional (noticias nacionales de todos los temas), Folha International en inglés (toda la edición en inglés), MercoPress Brasil, y RFI en inglés y en español Francia y France 24 en español Francia (noticias de Francia de todos los temas). Se pueden agregar si el equipo acepta asignarles una categoría aproximada; serían la única forma de sumar más fuentes de Brasil y Francia.
+- **Desactualizados (más de 3 días):** France 24 English France (10 nov.) y Agência Brasil Politics en inglés (25 nov.).
+- **No responden o sin ítems:** El Mostrador País y Mercados (feed vacío), BioBioChile Política (404), Cooperativa (404), La Jornada Ciencias (vacío), El Economista (403), The Rio Times Business (vacío) y The Brazilian Report (404).
+
+**Para revisar por el equipo:**
+- **Brasil queda con una sola fuente** (Agência Brasil, economía). Es el país más grande de la lista, pero sus medios no publican feeds de sección en inglés o español que estén al día.
+- **Pocas fuentes de El Universal y El Financiero:** sus feeds de economía traían 5 y 2 ítems el día de la verificación. Si en una semana capturan poco, conviene reemplazarlos.
+- **Balance:** con v3.1 los cinco continentes quedan entre 12 y 18 fuentes, lo que corrige el desbalance que dejó la v3.0.
 
 ## 3. Observaciones que el equipo debe revisar
 
@@ -113,7 +160,7 @@
 
 ## 5. Estado de uso
 
-Este dataset ya está incorporado como `CANALES_SEED` en `src/scripts/seed.py`, agrupado por canal (23 canales y 46 fuentes desde la v3.0). Pendientes del equipo:
+Este dataset ya está incorporado como `CANALES_SEED` en `src/scripts/seed.py`, agrupado por canal (34 canales y 70 fuentes desde la v3.1). Pendientes del equipo:
 
 1. Aprobar formalmente el dataset (revisión del pull request), contrastando la tabla y las observaciones de la sección 3.
 2. Re-verificar las URLs la misma semana en que se ejecute el seed contra una base compartida: los feeds RSS cambian de dirección sin aviso.
@@ -128,3 +175,4 @@ Este dataset ya está incorporado como `CANALES_SEED` en `src/scripts/seed.py`, 
 | Dataset de fuentes RSS (HU-RSS-009-v2) | v2.1 | 2026-10-18 | Se confirman en navegador los feeds 6 (El Mundo Ciencia) y 11 (Dawn Business). Las 20 fuentes quedan verificadas. |
 | Dataset de fuentes RSS (HU-RSS-009-v2) | v2.1 (editorial) | 2026-10-29 | Actualización de consistencia (rol Documentación): se corrige el encabezado (decía v2.0 pese a que el historial ya registraba v2.1 y `seed.py` referencia v2.1), y se actualiza el estado y la sección 5 para reflejar que el dataset ya está incorporado a `src/scripts/seed.py` (deja de decir "no copiar hasta aprobar"). La aprobación formal del equipo sigue pendiente. Sin cambios en el dataset. |
 | Dataset de fuentes RSS (HU-RSS-009-v2) | v3.0 | 2026-11-29 | Decisión de la PO: más fuentes en Asia, África y Oceanía. Se verificaron 39 feeds candidatos desde el contenedor de la API y se agregan 26 (12 canales nuevos y 6 fuentes en AllAfrica y ABC News): 23 canales y 46 fuentes. Nueva sección 2b con la verificación, los descartados y los puntos a revisar. |
+| Dataset de fuentes RSS (HU-RSS-009-v2) | v3.1 | 2026-11-29 | Decisión de la PO: medios conocidos de Chile, México y Brasil, y de Reino Unido y Francia. De Brasil y Francia, solo ediciones en inglés o español. Se verificaron 43 candidatos y se agregan 24 (11 canales): 34 canales y 70 fuentes. Nueva sección 2c. |

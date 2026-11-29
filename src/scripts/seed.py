@@ -4,10 +4,11 @@ Script de carga inicial (seed) de canales y fuentes RSS por continente.
 Origina en: HU-RSS-009-v2 (Historia Técnica/Enabler Story), que reemplaza a
 HU-RSS-009 (Deprecada, endpoint POST /api/v1/seeds retirado en el contrato
 v1.7.0). PDF de especificaciones, sección 4.2.1.
-Dataset: docs/Backlog/Dataset-fuentes-RSS-seed-HU-RSS-009.md (v3.0): 46 feeds
-de sección en 23 canales. América y Europa, 4 cada uno (verificados el
-2026-10-18); Asia 13, África 13 y Oceanía 12, con los 26 feeds agregados y
-verificados el 2026-11-29 (decisión de la PO: más cobertura de esos continentes).
+Dataset: docs/Backlog/Dataset-fuentes-RSS-seed-HU-RSS-009.md (v3.1): 70 feeds
+de sección en 34 canales: América 14, Europa 18, Asia 13, África 13 y Oceanía
+12. Las 20 primeras se verificaron el 2026-10-18; las 50 agregadas en v3.0 y
+v3.1, el 2026-11-29 (decisión de la PO: más cobertura de Asia, África y Oceanía,
+y medios conocidos de Chile, México, Brasil, Reino Unido y Francia).
 La carga es idempotente: en una base existente solo agrega lo nuevo.
 Estado del dataset: propuesto por el PO; su aprobación queda en la revisión
 del pull request. Los feeds RSS cambian de dirección sin aviso: re-verificar
@@ -49,6 +50,58 @@ CANALES_SEED: list[dict] = [
             {"url": "https://feeds.npr.org/1128/rss.xml", "categoria_iptc": "07000000"},
         ],
     },
+    {
+        "nombre": "La Tercera",
+        "continente": "América",
+        "pais": "Chile",
+        "fuentes": [
+            {"url": "https://www.latercera.com/arc/outboundfeeds/rss/category/politica/?outputType=xml", "categoria_iptc": "11000000"},
+            {"url": "https://www.latercera.com/arc/outboundfeeds/rss/category/pulso/?outputType=xml", "categoria_iptc": "04000000"},
+            {"url": "https://www.latercera.com/arc/outboundfeeds/rss/category/el-deportivo/?outputType=xml", "categoria_iptc": "15000000"},
+        ],
+    },
+    {
+        "nombre": "La Jornada",
+        "continente": "América",
+        "pais": "México",
+        "fuentes": [
+            {"url": "https://www.jornada.com.mx/rss/politica.xml", "categoria_iptc": "11000000"},
+            {"url": "https://www.jornada.com.mx/rss/economia.xml", "categoria_iptc": "04000000"},
+            {"url": "https://www.jornada.com.mx/rss/deportes.xml", "categoria_iptc": "15000000"},
+        ],
+    },
+    {
+        "nombre": "El Universal",
+        "continente": "América",
+        "pais": "México",
+        "fuentes": [
+            {"url": "https://www.eluniversal.com.mx/arc/outboundfeeds/rss/category/cartera/?outputType=xml", "categoria_iptc": "04000000"},
+        ],
+    },
+    {
+        "nombre": "El Financiero",
+        "continente": "América",
+        "pais": "México",
+        "fuentes": [
+            {"url": "https://www.elfinanciero.com.mx/arc/outboundfeeds/rss/category/economia/?outputType=xml", "categoria_iptc": "04000000"},
+        ],
+    },
+    {
+        "nombre": "Expansión",
+        "continente": "América",
+        "pais": "México",
+        "fuentes": [
+            {"url": "https://expansion.mx/rss/economia", "categoria_iptc": "04000000"},
+        ],
+    },
+    {
+        "nombre": "Agência Brasil",
+        "continente": "América",
+        "pais": "Brasil",
+        "fuentes": [
+            {"url": "https://agenciabrasil.ebc.com.br/en/rss/economia/feed.xml", "categoria_iptc": "04000000"},
+        ],
+    },
     # --- Europa ---
     {
         "nombre": "El Mundo",
@@ -66,6 +119,55 @@ CANALES_SEED: list[dict] = [
         "fuentes": [
             {"url": "https://feeds.skynews.com/feeds/rss/politics.xml", "categoria_iptc": "11000000"},
             {"url": "https://feeds.skynews.com/feeds/rss/technology.xml", "categoria_iptc": "13000000"},
+        ],
+    },
+    {
+        "nombre": "BBC News",
+        "continente": "Europa",
+        "pais": "Reino Unido",
+        "fuentes": [
+            {"url": "https://feeds.bbci.co.uk/news/politics/rss.xml", "categoria_iptc": "11000000"},
+            {"url": "https://feeds.bbci.co.uk/news/business/rss.xml", "categoria_iptc": "04000000"},
+            {"url": "https://feeds.bbci.co.uk/news/health/rss.xml", "categoria_iptc": "07000000"},
+            {"url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", "categoria_iptc": "13000000"},
+            {"url": "https://feeds.bbci.co.uk/sport/rss.xml", "categoria_iptc": "15000000"},
+        ],
+    },
+    {
+        "nombre": "The Guardian",
+        "continente": "Europa",
+        "pais": "Reino Unido",
+        "fuentes": [
+            {"url": "https://www.theguardian.com/politics/rss", "categoria_iptc": "11000000"},
+            {"url": "https://www.theguardian.com/uk/business/rss", "categoria_iptc": "04000000"},
+            {"url": "https://www.theguardian.com/uk/sport/rss", "categoria_iptc": "15000000"},
+        ],
+    },
+    {
+        "nombre": "The Independent",
+        "continente": "Europa",
+        "pais": "Reino Unido",
+        "fuentes": [
+            {"url": "https://www.independent.co.uk/news/uk/politics/rss", "categoria_iptc": "11000000"},
+        ],
+    },
+    {
+        "nombre": "France 24",
+        "continente": "Europa",
+        "pais": "Francia",
+        "fuentes": [
+            {"url": "https://www.france24.com/en/business-tech/rss", "categoria_iptc": "04000000"},
+            {"url": "https://www.france24.com/en/sport/rss", "categoria_iptc": "15000000"},
+            {"url": "https://www.france24.com/es/econom%C3%ADa/rss", "categoria_iptc": "04000000"},
+        ],
+    },
+    {
+        "nombre": "Le Monde in English",
+        "continente": "Europa",
+        "pais": "Francia",
+        "fuentes": [
+            {"url": "https://www.lemonde.fr/en/politics/rss_full.xml", "categoria_iptc": "11000000"},
+            {"url": "https://www.lemonde.fr/en/economy/rss_full.xml", "categoria_iptc": "04000000"},
         ],
     },
     # --- Asia ---
