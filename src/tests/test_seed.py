@@ -174,11 +174,16 @@ def test_dataset_real_es_valido():
     nombres = [c["nombre"] for c in dataset]
     urls = [f["url"] for c in dataset for f in c["fuentes"]]
 
-    assert len(nombres) == len(set(nombres)) == 11
-    assert len(urls) == len(set(urls)) == 20
-    for continente in CONTINENTES_REQUERIDOS:
-        fuentes = [f for c in dataset if c["continente"] == continente for f in c["fuentes"]]
-        assert len(fuentes) == 4
+    # Dataset v3.0 (2026-11-29): más fuentes en Asia, África y Oceanía.
+    assert len(nombres) == len(set(nombres)) == 23
+    assert len(urls) == len(set(urls)) == 46
+    por_continente = {
+        continente: len([f for c in dataset if c["continente"] == continente for f in c["fuentes"]])
+        for continente in CONTINENTES_REQUERIDOS
+    }
+    assert por_continente == {"América": 4, "Europa": 4, "Asia": 13, "África": 13, "Oceanía": 12}
+    categorias = {f["categoria_iptc"] for c in dataset for f in c["fuentes"]}
+    assert categorias == {"04000000", "07000000", "11000000", "13000000", "15000000"}
 
 
 def test_script_informa_y_termina_con_0(session_factory, capsys):
@@ -206,4 +211,31 @@ def test_script_con_error_termina_con_1(session_factory, capsys):
 
 def test_script_carga_el_dataset_real(session_factory, capsys):
     assert script_seed.main(None, session_factory) == 0
+    assert "23 canales y 46 fuentes creados" in capsys.readouterr().out
+
+
+def test_dataset_v3_sobre_una_base_con_el_v2_solo_agrega_lo_nuevo(session_factory, capsys):
+    # Las bases ya cargadas con el dataset v2.1 (11 canales, 20 fuentes)
+    # reciben solo los 12 canales y 26 fuentes nuevos.
+    v3 = script_seed.CANALES_SEED
+    agregados = {"The Hindu", "The Straits Times", "Yonhap", "Bangkok Post", "Rappler", "Vanguard",
+                 "MyJoyOnline", "Capital FM", "Egypt Independent", "The Guardian Australia", "NZ Herald",
+                 "Post-Courier"}
+    nuevas_en_existentes = {
+        "https://allafrica.com/tools/headlines/rdf/health/headlines.rdf",
+        "https://allafrica.com/tools/headlines/rdf/sport/headlines.rdf",
+        "https://allafrica.com/tools/headlines/rdf/governance/headlines.rdf",
+        "https://www.abc.net.au/news/feed/51892/rss.xml",
+        "https://www.abc.net.au/news/feed/2942460/rss.xml",
+        "https://www.abc.net.au/news/feed/9167762/rss.xml",
+    }
+    v2 = [
+        {**c, "fuentes": [f for f in c["fuentes"] if f["url"] not in nuevas_en_existentes]}
+        for c in v3
+        if c["nombre"] not in agregados
+    ]
+    assert script_seed.main(v2, session_factory) == 0
     assert "11 canales y 20 fuentes creados" in capsys.readouterr().out
+
+    assert script_seed.main(None, session_factory) == 0
+    assert "12 canales y 26 fuentes creados" in capsys.readouterr().out

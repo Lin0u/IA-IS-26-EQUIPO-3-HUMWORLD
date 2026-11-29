@@ -4,8 +4,11 @@ Script de carga inicial (seed) de canales y fuentes RSS por continente.
 Origina en: HU-RSS-009-v2 (Historia Técnica/Enabler Story), que reemplaza a
 HU-RSS-009 (Deprecada, endpoint POST /api/v1/seeds retirado en el contrato
 v1.7.0). PDF de especificaciones, sección 4.2.1.
-Dataset: docs/Backlog/Dataset-fuentes-RSS-seed-HU-RSS-009.md (v2.1): 20 feeds
-de sección en 11 canales, 4 por continente, verificados el 2026-10-18.
+Dataset: docs/Backlog/Dataset-fuentes-RSS-seed-HU-RSS-009.md (v3.0): 46 feeds
+de sección en 23 canales. América y Europa, 4 cada uno (verificados el
+2026-10-18); Asia 13, África 13 y Oceanía 12, con los 26 feeds agregados y
+verificados el 2026-11-29 (decisión de la PO: más cobertura de esos continentes).
+La carga es idempotente: en una base existente solo agrega lo nuevo.
 Estado del dataset: propuesto por el PO; su aprobación queda en la revisión
 del pull request. Los feeds RSS cambian de dirección sin aviso: re-verificar
 la lista la misma semana en que se ejecute contra una base compartida.
@@ -84,6 +87,50 @@ CANALES_SEED: list[dict] = [
             {"url": "https://www.dawn.com/feeds/sport", "categoria_iptc": "15000000"},
         ],
     },
+    {
+        "nombre": "The Hindu",
+        "continente": "Asia",
+        "pais": "India",
+        "fuentes": [
+            {"url": "https://www.thehindu.com/business/feeder/default.rss", "categoria_iptc": "04000000"},
+            {"url": "https://www.thehindu.com/sci-tech/feeder/default.rss", "categoria_iptc": "13000000"},
+            {"url": "https://www.thehindu.com/sport/feeder/default.rss", "categoria_iptc": "15000000"},
+        ],
+    },
+    {
+        "nombre": "The Straits Times",
+        "continente": "Asia",
+        "pais": "Singapur",
+        "fuentes": [
+            {"url": "https://www.straitstimes.com/news/business/rss.xml", "categoria_iptc": "04000000"},
+            {"url": "https://www.straitstimes.com/news/sport/rss.xml", "categoria_iptc": "15000000"},
+        ],
+    },
+    {
+        "nombre": "Yonhap",
+        "continente": "Asia",
+        "pais": "Corea del Sur",
+        "fuentes": [
+            {"url": "https://en.yna.co.kr/RSS/sports.xml", "categoria_iptc": "15000000"},
+        ],
+    },
+    {
+        "nombre": "Bangkok Post",
+        "continente": "Asia",
+        "pais": "Tailandia",
+        "fuentes": [
+            {"url": "https://www.bangkokpost.com/rss/data/business.xml", "categoria_iptc": "04000000"},
+            {"url": "https://www.bangkokpost.com/rss/data/sports.xml", "categoria_iptc": "15000000"},
+        ],
+    },
+    {
+        "nombre": "Rappler",
+        "continente": "Asia",
+        "pais": "Filipinas",
+        "fuentes": [
+            {"url": "https://www.rappler.com/business/feed/", "categoria_iptc": "04000000"},
+        ],
+    },
     # --- África ---
     {
         "nombre": "Premium Times",
@@ -101,6 +148,9 @@ CANALES_SEED: list[dict] = [
         "pais": None,
         "fuentes": [
             {"url": "https://allafrica.com/tools/headlines/rdf/business/headlines.rdf", "categoria_iptc": "04000000"},
+            {"url": "https://allafrica.com/tools/headlines/rdf/health/headlines.rdf", "categoria_iptc": "07000000"},
+            {"url": "https://allafrica.com/tools/headlines/rdf/sport/headlines.rdf", "categoria_iptc": "15000000"},
+            {"url": "https://allafrica.com/tools/headlines/rdf/governance/headlines.rdf", "categoria_iptc": "11000000"},
         ],
     },
     {
@@ -111,6 +161,40 @@ CANALES_SEED: list[dict] = [
             {"url": "https://techcentral.co.za/feed/", "categoria_iptc": "13000000"},
         ],
     },
+    {
+        "nombre": "Vanguard",
+        "continente": "África",
+        "pais": "Nigeria",
+        "fuentes": [
+            {"url": "https://www.vanguardngr.com/category/politics/feed/", "categoria_iptc": "11000000"},
+            {"url": "https://www.vanguardngr.com/category/business/feed/", "categoria_iptc": "04000000"},
+        ],
+    },
+    {
+        "nombre": "MyJoyOnline",
+        "continente": "África",
+        "pais": "Ghana",
+        "fuentes": [
+            {"url": "https://www.myjoyonline.com/business/feed/", "categoria_iptc": "04000000"},
+        ],
+    },
+    {
+        "nombre": "Capital FM",
+        "continente": "África",
+        "pais": "Kenia",
+        "fuentes": [
+            {"url": "https://www.capitalfm.co.ke/business/feed/", "categoria_iptc": "04000000"},
+            {"url": "https://www.capitalfm.co.ke/sports/feed/", "categoria_iptc": "15000000"},
+        ],
+    },
+    {
+        "nombre": "Egypt Independent",
+        "continente": "África",
+        "pais": "Egipto",
+        "fuentes": [
+            {"url": "https://www.egyptindependent.com/category/business/feed/", "categoria_iptc": "04000000"},
+        ],
+    },
     # --- Oceanía ---
     {
         "nombre": "ABC News",
@@ -118,6 +202,9 @@ CANALES_SEED: list[dict] = [
         "pais": "Australia",
         "fuentes": [
             {"url": "https://www.abc.net.au/news/feed/104217372/rss.xml", "categoria_iptc": "11000000"},
+            {"url": "https://www.abc.net.au/news/feed/51892/rss.xml", "categoria_iptc": "04000000"},
+            {"url": "https://www.abc.net.au/news/feed/2942460/rss.xml", "categoria_iptc": "15000000"},
+            {"url": "https://www.abc.net.au/news/feed/9167762/rss.xml", "categoria_iptc": "07000000"},
         ],
     },
     {
@@ -128,6 +215,32 @@ CANALES_SEED: list[dict] = [
             {"url": "https://www.rnz.co.nz/rss/political.xml", "categoria_iptc": "11000000"},
             {"url": "https://www.rnz.co.nz/rss/business.xml", "categoria_iptc": "04000000"},
             {"url": "https://www.rnz.co.nz/rss/sport.xml", "categoria_iptc": "15000000"},
+        ],
+    },
+    {
+        "nombre": "The Guardian Australia",
+        "continente": "Oceanía",
+        "pais": "Australia",
+        "fuentes": [
+            {"url": "https://www.theguardian.com/australia-news/australian-politics/rss", "categoria_iptc": "11000000"},
+        ],
+    },
+    {
+        "nombre": "NZ Herald",
+        "continente": "Oceanía",
+        "pais": "Nueva Zelanda",
+        "fuentes": [
+            {"url": "https://www.nzherald.co.nz/arc/outboundfeeds/rss/section/business/?outputType=xml", "categoria_iptc": "04000000"},
+            {"url": "https://www.nzherald.co.nz/arc/outboundfeeds/rss/section/sport/?outputType=xml", "categoria_iptc": "15000000"},
+            {"url": "https://www.nzherald.co.nz/arc/outboundfeeds/rss/section/nz/politics/?outputType=xml", "categoria_iptc": "11000000"},
+        ],
+    },
+    {
+        "nombre": "Post-Courier",
+        "continente": "Oceanía",
+        "pais": "Papúa Nueva Guinea",
+        "fuentes": [
+            {"url": "https://www.postcourier.com.pg/category/business/feed/", "categoria_iptc": "04000000"},
         ],
     },
 ]
