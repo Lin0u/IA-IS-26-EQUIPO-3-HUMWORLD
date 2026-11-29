@@ -16,6 +16,7 @@ from app.exceptions import NoticiaNotFoundError
 from app.repositories.noticias_consulta import NoticiaConsultaRepository
 from app.schemas.dashboard import Continente
 from app.schemas.noticia import (
+    MetodoNoticias,
     NoticiaDetalle,
     NoticiaListado,
     NoticiasEstadisticas,
@@ -56,6 +57,7 @@ def listar_noticias(
     fecha: date | None = None,
     pagina: int = 1,
     tamanio_pagina: int = 10,
+    metodo: MetodoNoticias = MetodoNoticias.TODOS,
     repository: NoticiaConsultaRepository | None = None,
 ) -> NoticiaListado:
     repositorio = repository or NoticiaConsultaRepository()
@@ -71,7 +73,7 @@ def listar_noticias(
     filas, total = [], 0
     if continentes != []:
         filas, total = repositorio.listar(
-            db, orden.value, signo.value, continentes, pais, fecha, pagina, tamanio_pagina
+            db, orden.value, signo.value, continentes, pais, fecha, pagina, tamanio_pagina, metodo.value
         )
 
     return NoticiaListado(

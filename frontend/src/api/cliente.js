@@ -127,13 +127,22 @@ export async function obtenerPaises(continente = '') {
 }
 
 // GET /news (HU-DASH-002-v2): noticias más influyentes, paginadas y filtradas.
-export function obtenerNoticias({ signo = 'todas', continente = '', pais = '', pagina = 1, tamanioPagina = 10 }) {
+// HU-DASH-002-v4: metodo filtra por diccionario o ML; con 'todos' no se envía.
+export function obtenerNoticias({
+  signo = 'todas',
+  metodo = 'todos',
+  continente = '',
+  pais = '',
+  pagina = 1,
+  tamanioPagina = 10,
+}) {
   const consulta = new URLSearchParams({
     orden: 'influencia',
     signo,
     pagina: String(pagina),
     tamanio_pagina: String(tamanioPagina),
   })
+  if (metodo !== 'todos') consulta.set('metodo', metodo)
   agregarFiltros(consulta, { continente, pais })
   return obtenerJson(`/news?${consulta}`)
 }

@@ -57,7 +57,7 @@ def _fuente(db, nombre, continente, pais=None):
     return fuente
 
 
-def _noticia(db, fuente, titulo, humor, dia, publicada=None):
+def _noticia(db, fuente, titulo, humor, dia, publicada=None, metodo="diccionario"):
     _n[0] += 1
     noticia = Noticia(
         fuente_rss_id=fuente.id,
@@ -69,7 +69,7 @@ def _noticia(db, fuente, titulo, humor, dia, publicada=None):
         fecha_registro=datetime(2026, 10, dia, 12),
         categoria_iptc="11000000",
         valor_humor=humor,
-        metodo_calculo="diccionario" if humor is not None else None,
+        metodo_calculo=metodo if humor is not None else None,
     )
     db.add(noticia)
     db.commit()
@@ -113,6 +113,18 @@ def test_filtro_positivas_y_negativas_excluye_neutras(client, datos):
     assert _titulos(client.get("/api/v1/news?orden=influencia&signo=negativas")) == ["B", "C"]
 
 
+def test_filtro_por_metodo_de_calculo(client, db, datos):
+    # HU-DASH-002-v4: las del modelo tienen valores chicos y en "influencia"
+    # quedan al final; el filtro permite verlas directamente.
+    elmundo = db.query(FuenteRSS).first()
+    _noticia(db, elmundo, "Modelo", 1.2, 15, metodo="ml")
+    assert _titulos(client.get("/api/v1/news?orden=influencia&metodo=ml")) == ["Modelo"]
+    assert "Modelo" not in _titulos(client.get("/api/v1/news?metodo=diccionario"))
+    assert client.get("/api/v1/news?metodo=todos").json()["total"] == 6
+    cuerpo = client.get("/api/v1/news?metodo=ml").json()
+    assert cuerpo["items"][0]["metodo_calculo"] == "ml"
+
+
 def test_filtros_por_continente_pais_y_fecha(client, datos):
     assert set(_titulos(client.get("/api/v1/news?continente=Europa"))) == {"B", "C"}
     assert set(_titulos(client.get("/api/v1/news?pais=nueva zelanda"))) == {"A", "D", "Neutra"}
@@ -152,7 +164,7 @@ def test_filtro_sin_resultados(client, datos):
 
 @pytest.mark.parametrize(
     "consulta",
-    ["orden=azar", "signo=neutras", "continente=Antártida", "tamanio_pagina=51", "pagina=0", "fecha=ayer"],
+    ["orden=azar", "signo=neutras", "metodo=gemini", "continente=Antártida", "tamanio_pagina=51", "pagina=0", "fecha=ayer"],
 )
 def test_parametros_invalidos_responden_400(client, consulta):
     assert client.get(f"/api/v1/news?{consulta}").status_code == 400

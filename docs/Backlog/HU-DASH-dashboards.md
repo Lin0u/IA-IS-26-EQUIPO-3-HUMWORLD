@@ -3,7 +3,7 @@
 **Proyecto:** HumWorld — Equipo 3
 **Origen:** PDF de especificaciones (`0 PROYECTO_FINAL_HUMWORLD 260821.pdf`), secciones 4.1 (Procesos principales, punto de visualización), 4.3 (Interfaces y experiencia de usuario), 4.3.1 (Dashboard de palabras influyentes), 4.3.2 (Dashboard de Humor), 6.1 (Capa de presentación) y 10.2 (Endpoints mínimos obligatorios: `/sentiment`, `/news`, `/dashboards`). Stack de la capa de presentación decidido y justificado en `ADR-005-stack-frontend-dashboards.md`.
 **Estado general:** Propuesto — historias generadas a partir de los títulos ya oficializados en el backlog del entregable P3 (`Anexo-I-Planificacion-entregado-P3.md`: HU-DASH-001, HU-DASH-002 y HU-DASH-003; versiones vigentes: HU-DASH-001-v4, HU-DASH-002-v3 y HU-DASH-003-v2; se agrega HU-DASH-004) y de la estimación en puntos ya realizada en Planning Poker (Sprint 3 = 12 puntos). Pendiente de revisión crítica del equipo.
-**Versión del documento:** v1.15. Ver la Tabla de control de versiones al final del documento.
+**Versión del documento:** v1.18. Ver la Tabla de control de versiones al final del documento.
 
 > **Nota de grounding general:** el PDF exige "dashboards interactivos que visualicen el humor global y por regiones" (Objetivos específicos, punto 3) y enumera las vistas en la sección 4.3: Dashboard de humor (mapa mundial interactivo con selector de fecha), Nube de palabras (términos influyentes con filtros por país/continente) y Listado de noticias (detalle de las noticias más relevantes para el humor calculado). Este documento formaliza esas tres vistas; no agrega ninguna vista nueva. El Panel de administración (cuarta vista de la sección 4.3) pertenece a EPIC-ADMIN (HU-ADMIN-004, Sprint 4) y queda fuera de este documento.
 
@@ -310,7 +310,66 @@ Escenario: El backend no responde o responde con error
 
 ---
 
-## HU-DASH-002-v3 — Listado de noticias más influyentes, con la explicación de su humor
+## HU-DASH-002-v4 — Listado de noticias más influyentes, con la explicación de su humor y filtro por método de cálculo
+
+**Reemplaza a:** HU-DASH-002-v3 (Deprecada). **Qué cambió:** el listado agrega el filtro "Cálculo" (Todos, Diccionario, Modelo de ML), y `GET /api/v1/news` agrega el parámetro `metodo` (`todos`, `diccionario`, `ml`). **Por qué:** desde HU-SENT-002-v5, el modelo de ML calcula las noticias que no alcanzan el mínimo de términos (cerca de la mitad tras la carga de léxico del 2026-11-29). Sus valores suelen ser cercanos a 0, porque el modelo de regresión tiende a la media (ADR-007). Con el orden por influencia (|valor_humor|) quedan al final del listado y la PO no encontró ninguna con la etiqueta "ML". Decisión de la PO del 2026-11-29. El resto de la historia no cambia.
+
+**Tipo:** Historia de Usuario
+**Como** analista de medios o usuario interesado en la evolución del sentimiento global,
+**quiero** filtrar el listado de noticias según cómo se calculó su humor (por diccionario o por el modelo de ML), además de los filtros existentes,
+**para** revisar por separado las noticias que calculó el modelo y comparar su valor con el de las calculadas por diccionario.
+
+**Prioridad:** Media
+**Estimación:** S, a modo de punto de partida. El equipo debe validarla en Planning Poker; no es un valor definitivo.
+**Depende de contrato de API:** Sí — `GET /api/v1/news` (parámetro `metodo`) y `GET /api/v1/news/{id}` — ver `contrato-noticias.openapi.yaml` (v1.4.0).
+**Variante del algoritmo:** la misma de HU-DASH-002-v3. El filtro usa `metodo_calculo` (HU-SENT-002-v5): "diccionario" es el promedio simple (ADR-003) y "ml" es la predicción del modelo local (ADR-007).
+
+**Decisiones:** las 6 de HU-DASH-002-v3 se mantienen. Se agrega:
+7. **Filtro por método:** es una lista desplegable "Cálculo", junto a Continente y País, con el valor "Todos" por defecto. Al cambiarlo, el listado vuelve a la página 1. Con "Todos", el cliente no envía el parámetro, así que la llamada queda igual que en v3.
+
+### Criterios de aceptación (Gherkin)
+
+Se mantienen los escenarios de HU-DASH-002-v3. Se agregan:
+
+```gherkin
+Escenario: Filtrar las noticias calculadas por el modelo de ML
+  Dado 5 noticias con metodo_calculo = "diccionario" y 1 con metodo_calculo = "ml"
+  Cuando se envía GET a /api/v1/news?orden=influencia&metodo=ml
+  Entonces la respuesta tiene total = 1
+  Y esa noticia tiene metodo_calculo = "ml"
+
+Escenario: Filtrar las noticias calculadas por diccionario
+  Dado el mismo conjunto de noticias
+  Cuando se envía GET a /api/v1/news?metodo=diccionario
+  Entonces ninguna noticia de la respuesta tiene metodo_calculo = "ml"
+
+Escenario: Sin filtro de método
+  Cuando se envía GET a /api/v1/news?metodo=todos, o sin el parámetro metodo
+  Entonces la respuesta incluye las noticias de ambos métodos (total = 6)
+
+Escenario: Valor de método inválido
+  Cuando se envía GET a /api/v1/news?metodo=gemini
+  Entonces la respuesta es 400 con el esquema Error, igual que los demás parámetros inválidos
+
+Escenario: Filtro en la vista
+  Dado el listado de noticias abierto en la página 2
+  Cuando el usuario elige "Modelo de ML" en el filtro "Cálculo"
+  Entonces la vista pide las noticias con metodo = "ml" desde la página 1
+```
+
+### Definition of Done
+(Bloque general DoD, sección 14.) Además de la DoD de HU-DASH-002-v3:
+- `contrato-noticias.openapi.yaml` v1.4.0 revisado por el equipo.
+- Pruebas del backend del filtro (`src/tests/test_news.py`) y del frontend, con la API simulada (`ListadoNoticias.test.jsx` y `cliente.test.js`).
+- Validado visualmente en al menos una resolución de pantalla, registrada en el Pull Request.
+
+**Estado de implementación (2026-11-29):** implementada en la rama `feature/filtro-metodo-noticias`, pendiente de revisión en el PR.
+
+---
+
+## HU-DASH-002-v3 — Listado de noticias más influyentes, con la explicación de su humor (DEPRECADA)
+
+> **Estado: Deprecada (2026-11-29).** Reemplazada por **HU-DASH-002-v4**. Se conserva sin cambios para trazabilidad. Motivo: no permitía filtrar por método de cálculo, y las noticias del modelo de ML quedaban al final del listado.
 
 **Reemplaza a:** HU-DASH-002-v2 (Deprecada). **Qué cambió:** cada noticia del listado puede mostrar las palabras del diccionario que explican su valor de humor, con el valor de cada una y el cálculo del promedio; `GET /api/v1/news/{id}` agrega el campo `terminos`. **Por qué:** en la revisión del 2026-11-04 el profesor no podía ver por qué una noticia tenía un valor determinado. El dato ya existía (coincidencias de HU-SENT-008) pero ninguna vista ni endpoint lo exponía. Decisión de la PO del 2026-11-04. El resto de la historia no cambia.
 
@@ -1009,7 +1068,8 @@ Escenario: Fuente sin canal
 | HU-DASH-001-v4 | Historia de Usuario | Alta | 5 (por reestimar) | `GET /api/v1/dashboards/map` — ver `contrato-dashboards.openapi.yaml`; `GET /api/v1/sentiment` (serie temporal, HU-SENT-004) | §4.3, §4.3.2, §10.2 |
 | HU-DASH-002 | Historia de Usuario — **Deprecada**, reemplazada por HU-DASH-002-v2 | — | — | — | — |
 | HU-DASH-002-v2 | Historia de Usuario — **Deprecada**, reemplazada por HU-DASH-002-v3 | — | — | — | — |
-| HU-DASH-002-v3 | Historia de Usuario | Alta | sin estimar | `GET /api/v1/news` y `GET /api/v1/news/{id}` — ver `contrato-noticias.openapi.yaml` (v1.2.0) | §4.3, §4.3.2, §10.2 |
+| HU-DASH-002-v3 | Historia de Usuario — **Deprecada**, reemplazada por HU-DASH-002-v4 | — | — | — | — |
+| HU-DASH-002-v4 | Historia de Usuario | Media | sin estimar (S propuesto) | `GET /api/v1/news` (parámetro `metodo`) y `GET /api/v1/news/{id}` — ver `contrato-noticias.openapi.yaml` (v1.4.0) | §4.3, §4.3.2, §10.2 |
 | HU-DASH-003 | Historia de Usuario — **Deprecada**, reemplazada por HU-DASH-003-v2 | — | — | — | — |
 | HU-DASH-003-v2 | Historia de Usuario | Media | 5 | `GET /api/v1/dashboards/word-cloud` — ver `contrato-dashboards.openapi.yaml` | §4.3, §4.3.1, §10.2 |
 | HU-DASH-004 | Historia de Usuario — **Deprecada**, reemplazada por HU-DASH-004-v2 | — | — | — | — |
@@ -1026,7 +1086,7 @@ Las estimaciones en puntos provienen del Planning Poker de P3 y son un punto de 
 |---|---|---|
 | HU-DASH-001-v4 | HU-SENT-004, HU-SENT-002-v2, HU-SENT-003 | Sin humor calculado y sin el endpoint de consulta no hay datos reales que mostrar |
 | HU-DASH-001-v4 | HU-RSS-009 | Fija la lista de 5 continentes (América, Europa, Asia, África, Oceanía) que el mapa debe mostrar |
-| HU-DASH-002-v3 | HU-SENT-002-v3, HU-SENT-008 | Necesita `valor_humor` persistido en cada noticia y sus coincidencias término–noticia para explicarlo |
+| HU-DASH-002-v4 | HU-SENT-002-v5, HU-SENT-008 | Necesita `valor_humor` persistido en cada noticia y sus coincidencias término–noticia para explicarlo |
 | HU-DASH-003-v2 | HU-SENT-001, HU-SENT-008 | Necesita el diccionario y las coincidencias término–noticia persistidas (`HU-SENT-008-coincidencias-terminos.md`) |
 
 ## Tabla de control de versiones
@@ -1055,3 +1115,4 @@ Las estimaciones en puntos provienen del Planning Poker de P3 y son un punto de 
 | HU-DASH-005-v2 | v1.16 | 2026-11-16 | Decisión de la PO: HU-DASH-005 pasa a **Deprecada** y se crea HU-DASH-005-v2, mundo visual «Carta celeste» (marco azul noche, Public Sans y Spectral, módulos con filete, continentes como astros según sus noticias, gratícula y foco). Se mantienen las decisiones 1 a 7 y 12. 2 escenarios nuevos. Solo presentación. |
 | HU-DASH-005-v3 | v1.17 | 2026-11-16 | Decisión de la PO: HU-DASH-005-v2 pasa a **Deprecada** y se crea HU-DASH-005-v3, mundo visual «Globo de escritorio» (globo con d3-geo según ADR-006, colores del humor apagados, luz de lámpara, Young Serif y Figtree, catálogo ordenado por humor y mascota como globo de escritorio). 3 escenarios nuevos. Solo presentación. |
 | HU-DASH-002-v3 | corrección | 2026-11-29 | Decisión de la PO (HU-SENT-002-v5): las noticias cuyo humor completó el modelo de ML muestran la etiqueta "ML" junto al valor, y su explicación dice "Calculado por el modelo de ML", indica que el diccionario no alcanzaba a evaluarlas y muestra las palabras encontradas solo como referencia. Antes, sin palabras del diccionario, la explicación decía solo "No se encontraron palabras del diccionario" y no explicaba el valor. Corrección de presentación, sin `-vN`. |
+| HU-DASH-002-v4 | v1.18 | 2026-11-29 | Decisión de la PO: HU-DASH-002-v3 pasa a **Deprecada** y se crea HU-DASH-002-v4, que agrega el filtro "Cálculo" (Todos, Diccionario, Modelo de ML) y el parámetro `metodo` de `GET /api/v1/news` (`contrato-noticias.openapi.yaml` v1.4.0). Motivo: con el orden por influencia, las noticias del modelo de ML (valores cercanos a 0) quedaban al final y no se encontraban. 5 escenarios nuevos. |
