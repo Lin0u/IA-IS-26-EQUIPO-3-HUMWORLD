@@ -166,7 +166,7 @@
 - **Desactualizado (más de 3 días) o con muy pocas noticias:** Países Bajos (DutchNews, 20 nov.), Ruanda (KT Press, 25 nov.) y Portugal (The Portugal News traía una sola noticia; Portugal Resident, 25 nov.).
 - **Sección que no corresponde a su tema:** Zimbabue (NewsDay Business incluye noticias policiales y judiciales, como BusinessTech en la v2.0).
 
-**Para revisar por el equipo:** South China Morning Post es de Hong Kong; se registró con país "China". Si el equipo prefiere distinguir Hong Kong, basta con cambiar el país del canal en el panel.
+**País de South China Morning Post:** el medio es de Hong Kong y se registra con país "China". Decisión de la PO del 2026-11-29.
 
 ## 3. Observaciones que el equipo debe revisar
 
