@@ -28,12 +28,12 @@ El humor no es una caja negra: cada valor se puede explicar hasta la palabra del
 
 ## Capabilities and Constraints
 
-- El frontend no calcula humor: muestra lo que entrega el backend (promedio simple de términos, ADR-003; ML opcional, ADR-004).
+- El frontend no calcula humor: muestra lo que entrega el backend (promedio simple de términos, ADR-003; ML opcional con TF-IDF + Ridge local, ADR-007).
 - Escala oficial de -10 a +10 (PDF §10.4). Neutro entre -0,5 y +0,5 (decisión de la PO del 2026-11-11).
 - El continente y el país de una noticia son los del medio que la publica, no los del hecho (ADR-002); la interfaz lo dice explícitamente.
 - Los 5 continentes: América, Europa, Asia, África y Oceanía.
 - Interfaz en español; muchos titulares llegan en inglés y se muestran tal cual.
-- Stack: React + Vite, Chart.js, Leaflet (ADR-005).
+- Stack: React + Vite y Chart.js (ADR-005); el mapa usa un globo D3/d3-geo empaquetado localmente (ADR-006).
 
 ## Brand Commitments
 

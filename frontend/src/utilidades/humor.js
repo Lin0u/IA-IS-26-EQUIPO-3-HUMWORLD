@@ -47,7 +47,7 @@ export const BOCAS_CARITA = {
   sinDatos: 'M15 26 L25 26',
 }
 
-// Devuelve la carita como texto HTML. Solo la usa el mapa: Leaflet pide el
+// Devuelve la carita como texto HTML. Solo la usa el mapa: el marcador SVG pide el
 // dibujo de sus marcadores como texto. El resto de la página usa el componente
 // Carita.jsx, que dibuja lo mismo.
 export function caritaComoTexto(tipo, tamano) {

@@ -1,6 +1,6 @@
 # ADR-006: Globo con D3 (d3-geo) para el mapa de humor
 
-- Estado: Propuesto
+- Estado: Aceptado (ratificado por el equipo el 2026-11-28)
 - Fecha: 2026-11-16
 - Responsables: Equipo 3 (PO y frontend)
 - Relacionado con: ADR-005 (sección 4, Mapas), HU-DASH-001-v4, HU-DASH-005-v3, PDF §4.3 y §6.2
@@ -41,3 +41,4 @@ HU-DASH-001-v4 (mapa y evolución), HU-DASH-005-v3 (mundo visual «Globo de escr
 | Versión | Fecha | Motivo del cambio |
 |---|---|---|
 | v1.0 | 2026-11-16 | Creación. Decisión de la PO del 2026-11-16 (globo con D3 en lugar del mapa de Leaflet). |
+| v1.1 | 2026-11-28 | Se registra la ratificación formal del ADR-006 por el equipo. |

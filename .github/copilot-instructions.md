@@ -28,7 +28,8 @@ noticias, con un panel de administración.
 2. Lee la historia de usuario en `docs/Backlog/` (siempre la versión vigente,
    nunca una marcada como **Deprecada**) y su contrato en `docs/Contratos/`.
 3. Si hay artefactos OpenSpec del cambio en `openspec/`, síguelos
-   (`proposal.md`, `spec.md`, `design.md`, `tasks.md`).
+   (`proposal.md`, `spec.md`, `design.md`, `tasks.md`). Cada cambio declara
+   sus historias aprobadas y su alcance; no incorporar historias no aprobadas.
 4. Si la petición contradice la arquitectura, un ADR o una historia vigente,
    detente e informa antes de modificar código.
 
@@ -37,8 +38,8 @@ noticias, con un panel de administración.
 - **Backend:** Python 3.11, FastAPI, SQLAlchemy 2.x + Alembic sobre MySQL,
   Pydantic v2, httpx async + feedparser (RSS), APScheduler (cron interno),
   spaCy (lematización es/en), scikit-learn (modelo de ML local).
-- **Frontend:** React 19 + Vite, Chart.js, `d3-geo` + `topojson-client` para el
-  globo (ADR-006). Pruebas con Vitest + Testing Library.
+- **Frontend:** React 19 + Vite, Chart.js, `d3-geo` + `topojson-client` +
+  `world-atlas` para el globo (ADR-006). Pruebas con Vitest + Testing Library.
 - **Infraestructura:** Docker Compose (MySQL + API; volúmenes `db_data` y
   `modelos_ml`). CI en GitHub Actions (`.github/workflows/ci.yml`): `test` y
   `test-frontend` → `sonarqube` → `build-and-deploy`, encadenados con `needs`.
@@ -104,6 +105,7 @@ noticias, con un panel de administración.
 - Al modificar una historia publicada: la original se conserva marcada como
   **Deprecada** con su ID intacto, se crea una nueva con sufijo `-vN` y se
   registra el cambio en la tabla de control de versiones del documento.
+- No borrar ni sustituir registros históricos de ADR ni historias deprecadas.
 - Las decisiones de la Product Owner se registran como "Decisión de la PO del
   AAAA-MM-DD".
 - Las estimaciones son orientativas y se validan con Planning Poker.

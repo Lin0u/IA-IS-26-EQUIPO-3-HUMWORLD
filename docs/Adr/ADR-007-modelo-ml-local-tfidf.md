@@ -1,6 +1,6 @@
 # ADR-007: Modelo de ML local (TF-IDF + Ridge) en reemplazo de los embeddings de Gemini
 
-- Estado: Propuesto *(decisión de la PO del 2026-11-17; pendiente de ratificación del equipo)*
+- Estado: Aceptado *(decisión de la PO del 2026-11-17; ratificado por el equipo el 2026-11-28)*
 - Fecha: 2026-11-17
 - Responsables: Equipo 3 (PO y arquitectura)
 - Reemplaza: ADR-004, puntos 1, 2 y 7 de la Decisión. Los puntos 3 a 6 de ADR-004 (disparo manual, umbral mínimo, versionado y criterio de evaluación) se conservan y se heredan aquí.
@@ -50,9 +50,9 @@ Se reemplaza la representación del texto por **TF-IDF calculado localmente con 
 
 El texto de cada noticia (título + contenido, sin HTML, con la misma función `texto_de_noticia` que usa el diccionario) se convierte en un vector **TF-IDF** con `sklearn.feature_extraction.text.TfidfVectorizer`.
 
-**Valores propuestos, pendientes de ratificación del equipo** (todos configurables en `src/app/core/config.py`, ninguno fijo en el código):
+**Valores ratificados por el equipo el 2026-11-28** (configurables en `src/app/core/config.py`):
 
-| Parámetro | Valor propuesto | Justificación |
+| Parámetro | Valor ratificado | Justificación |
 |---|---|---|
 | `ngram_range` | (1, 2) | Unigramas y bigramas: captura expresiones como "alto el fuego" o "death toll", que una palabra suelta no distingue. |
 | `min_df` | 2 | Descarta palabras que aparecen en una sola noticia (ruido, errores de tipeo, nombres propios aislados). |
@@ -66,7 +66,7 @@ El corpus mezcla español e inglés en un solo vocabulario. No se separan modelo
 
 ### 2. Regresor y artefacto
 
-- **Regresor:** `Ridge(alpha=1.0)`, sin cambios respecto de ADR-004 (valor propuesto).
+- **Regresor:** `Ridge(alpha=1.0)`, sin cambios respecto de ADR-004; ratificado junto con este ADR.
 - **Artefacto único:** el vectorizador y el regresor se guardan juntos como un `sklearn.pipeline.Pipeline` en **un solo archivo `.joblib`**. Así es imposible usar un regresor con un vocabulario distinto del que se usó al entrenar.
 - **Partición y evaluación:** 20 % de validación con semilla 42, igual que hoy. El vectorizador se ajusta **solo con la partición de entrenamiento**, dentro del `Pipeline`, para que el MAE de validación no esté contaminado por vocabulario de las noticias de validación.
 - **Referencia de comparación:** además del MAE del modelo, el entrenamiento calcula el MAE de una predicción constante (la media de entrenamiento). Si el modelo no mejora esa referencia, no está aprendiendo nada útil. Desde v1.1 se guarda en `modelos_sentimiento.mae_referencia`, junto con las noticias usadas, y el panel los muestra (HU-SENT-010).
@@ -90,7 +90,7 @@ Conforme a la sección 13 de las instrucciones, se reevalúan los 4 patrones:
 
 | Patrón | ¿Aplica? | Motivo |
 |---|---|---|
-| Timeout explícito | **Sí, se conserva** (3 s, valor propuesto) | Ya no protege de un servicio externo, sino de una predicción local anómala (por ejemplo, un `.joblib` corrupto o un texto desmedido). Es el timeout que ya existe en `sentimiento_service._predecir_con_timeout`. Los escenarios de timeout de HU-SENT-002 siguen siendo válidos. |
+| Timeout explícito | **Sí, se conserva** (3 s, ratificado el 2026-11-28) | Ya no protege de un servicio externo, sino de una predicción local anómala (por ejemplo, un `.joblib` corrupto o un texto desmedido). Es el timeout que ya existe en `sentimiento_service._predecir_con_timeout`. Los escenarios de timeout de HU-SENT-002 siguen siendo válidos. |
 | Retry con backoff | **No** | No hay fallos transitorios de red que reintentar: una predicción local que falla volverá a fallar igual. El fallback a diccionario ya cubre el caso. |
 | Circuit Breaker | **No** | Existía para no saturar Gemini con llamadas que iban a fallar. Sin servicio externo, no hay nada que proteger. |
 | Bulkhead | **No** | Igual que en ADR-004: no hay integraciones externas compitiendo por recursos. |
@@ -179,7 +179,7 @@ Con un modelo activo, HU-SENT-002-v3 calcula por ML **todas** las noticias no ex
 
 ## Contratos afectados
 
-- `contrato-sentimiento-diccionario.openapi.yaml` **v1.6.0**: `POST /trainings` sin respuestas 502 ni 503. El esquema `ModeloSentimiento` cambia solo en la descripción de `modelo_embeddings_usado`. Cambio compatible para los clientes: solo se retiran respuestas de error.
+- `contrato-sentimiento-diccionario.openapi.yaml` **v1.7.0**: `POST /trainings` sin respuestas 502 ni 503; v1.7.0 agrega además los campos de evaluación incorporados por HU-SENT-010. El esquema `ModeloSentimiento` cambia solo en la descripción de `modelo_embeddings_usado`. Cambio compatible para los clientes: solo se retiran respuestas de error y se agregan campos.
 
 ## Tabla de control de versiones
 
@@ -187,3 +187,6 @@ Con un modelo activo, HU-SENT-002-v3 calcula por ML **todas** las noticias no ex
 |---|---|---|
 | v1.0 | 2026-11-17 | Creación. Decisión de la PO del 2026-11-17, tras el diagnóstico de QA del entrenamiento (HTTP 429 persistente de Gemini por cuota agotada; 502; sin modelo activo). Reemplaza los puntos 1, 2 y 7 de ADR-004. |
 | v1.1 | 2026-11-17 | Decisión de la PO (HU-SENT-010): el MAE de referencia y la cantidad de noticias de entrenamiento se guardan en `modelos_sentimiento` y se exponen en el contrato v1.7.0, para mostrarlos en el panel. Sin cambios en la Decisión de arquitectura. |
+| v1.2 | 2026-11-28 | Actualiza la referencia contractual de v1.6.0 a v1.7.0, que ya incluye los cambios de HU-SENT-010. |
+| v1.3 | 2026-11-28 | Se registra la ratificación formal del ADR-007 por el equipo. |
+| v1.4 | 2026-11-28 | Se marcan como ratificados los hiperparámetros, `Ridge(alpha=1.0)` y timeout local de 3 segundos incluidos en la decisión. |

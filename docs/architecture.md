@@ -12,10 +12,10 @@ Análisis de Sentimiento (EPIC-SENT), Dashboards y Visualización (EPIC-DASH) y
 Administración (EPIC-ADMIN).
 
 Fuentes: PDF de especificaciones del proyecto (§4, §6, §10), decisiones de
-arquitectura (`docs/Adr/ADR-001` a `ADR-005`) y el código del repositorio
+arquitectura (`docs/Adr/ADR-001` a `ADR-007`) y el código del repositorio
 (`src/`, `frontend/`, `alembic/`).
 
-## 2. Tecnologías (ADR-001 a ADR-005)
+## 2. Tecnologías (ADR-001 a ADR-007)
 
 **Backend (ADR-001, ADR-002):**
 - Python 3.11+.
@@ -34,9 +34,11 @@ arquitectura (`docs/Adr/ADR-001` a `ADR-005`) y el código del repositorio
   embeddings de Google Gemini de ADR-004). El camino de ML es opcional: sin un
   modelo activo, el humor se calcula 100% por diccionario.
 
-**Frontend (ADR-005):**
-- React 19 con Vite; Leaflet (mapa) y Chart.js (gráfico de evolución); CSS plano
-  y `fetch` nativo. SPA separada que consume la API; no accede a MySQL.
+**Frontend (ADR-005, ADR-006):**
+- React 19 con Vite; globo SVG con `d3-geo`, `world-atlas` y `topojson-client` para el mapa,
+  Chart.js para evolución temporal; CSS plano y `fetch` nativo. SPA separada
+  que consume la API; no accede a MySQL. Leaflet sigue como dependencia, pero
+  ya no se usa en la vista del mapa.
 - Vitest + Testing Library para las pruebas del frontend.
 
 **Infraestructura:**
@@ -97,7 +99,9 @@ Entidades implementadas (`src/app/models/`), con sus migraciones en
   composición con Noticia (clave compuesta noticia_id + termino_id).
 - **ModeloSentimiento** (EPIC-SENT, HU-SENT-006-v2, HU-SENT-010): id, version,
   ruta_archivo, modelo_embeddings_usado, mae_evaluacion, fecha_entrenamiento,
-  activo, cantidad_noticias, mae_referencia.
+  activo, cantidad_noticias, mae_referencia. `modelo_embeddings_usado` es un
+  nombre heredado; desde ADR-007 almacena el identificador de representación
+  TF-IDF, por ejemplo `tfidf-1-2`.
 - **Configuracion** (EPIC-ADMIN): parámetros clave-valor (periodicidad del cron,
   caducidad de noticias).
 
@@ -132,16 +136,20 @@ cada contrato en `docs/Contratos/`.
   `GET/PUT/PATCH/DELETE /dictionary/{id}`; `GET /sentiment` (global, continente,
   país, timeline), `POST /sentiment` (análisis de texto); `POST /trainings`
   (entrenamiento del modelo de ML), `GET /trainings/active` y
-  `POST /trainings/active/predictions` (modelo activo y prueba, HU-SENT-010). (`contrato-sentimiento-diccionario.openapi.yaml`.)
+  `POST /trainings/active/predictions` (modelo activo y prueba, HU-SENT-010);
+  `GET/POST /exclusions` y `DELETE /exclusions/{id}`. (`contrato-sentimiento-diccionario.openapi.yaml`.)
 - **Dashboards (EPIC-DASH):** `GET /dashboards/map`, `GET /dashboards/word-cloud`.
   (`contrato-dashboards.openapi.yaml`.)
 - **Noticias (EPIC-DASH/EPIC-ADMIN):** `GET /news`, `GET /news/{id}`,
-  `DELETE /news` (purgado manual). (`contrato-noticias.openapi.yaml`.)
+  `GET /news/statistics`, `DELETE /news` (purgado manual).
+  (`contrato-noticias.openapi.yaml`.)
 - **Operativo:** `GET /health` — estado del sistema; informa además si los
   modelos de spaCy (lematización) están cargados.
 
 Los listados paginados (`/channels`, `/sources`, `/news`) devuelven un objeto con
-`items`, `pagina`, `tamanio_pagina` y `total`.
+`items`, `pagina`, `tamanio_pagina` y `total`. Canales y fuentes usan tamaño por
+defecto 10 y máximo 50; noticias también usa tamaño por defecto 10 y aplica el
+límite definido en su router.
 
 ## 7. Jobs internos (APScheduler)
 
@@ -149,7 +157,7 @@ Registrados en `src/app/jobs/scheduler.py`, iniciados en el `lifespan` de la app
 
 - **Captura automática** (HU-RSS-006): recorre las fuentes activas según la
   periodicidad configurable (por defecto cada 30 minutos).
-- **Barrido de humor** (HU-SENT-002-v3): procesa noticias con
+- **Barrido de humor** (HU-SENT-002-v4): procesa noticias con
   `metodo_calculo = NULL`; primera ejecución 1 minuto tras arrancar, luego cada
   30 minutos.
 - **Purgado de noticias caducadas** (HU-ADMIN-002): primera ejecución 5 minutos
@@ -182,7 +190,7 @@ repositorios.
 ## 9. Resiliencia
 
 Toda llamada a un servicio externo aplica patrones de resiliencia (§13 de las
-instrucciones del proyecto; ADR-002 y ADR-004):
+instrucciones del proyecto; ADR-002):
 
 - **Captura RSS:** Timeout explícito, Retry acotado con backoff exponencial y
   Circuit Breaker por fuente. El fallo de una fuente no interrumpe el resto de
@@ -232,3 +240,4 @@ por correo, expansión automática del diccionario por LLM) no están implementa
 | v2.1 | 2026-11-17 | §5: se documenta la regla de deduplicación de noticias **por canal** (HU-RSS-006-v2, decisión de la PO del 2026-11-17): unicidad compuesta `(fuente_rss_id, identificador_item_rss)` (migración `d4b8e1f6a2c9`) y exclusión por canal en el servicio de captura; identificador por enlace cuando falta el `guid` (R7). Acompaña a las correcciones de captura RSS de la rama `fix/captura-rss` (R1 a R7). Sin cambios en los contratos OpenAPI (los campos nuevos de resiliencia por fuente son internos). |
 | v3 | 2026-11-17 | ADR-007: el camino de ML pasa a TF-IDF + Ridge local, sin Google Gemini ni `GEMINI_API_KEY` (secciones 2, 9 y 11). |
 | v3.1 | 2026-11-17 | HU-SENT-010: campos `cantidad_noticias` y `mae_referencia` en ModeloSentimiento y endpoints del modelo activo (secciones 5 y 6). |
+| v3.2 | 2026-11-28 | Sincronización de referencias a ADR-001..007, globo D3/`d3-geo`, identificador TF-IDF heredado y endpoints de exclusiones/estadísticas con el código y contratos actuales. |

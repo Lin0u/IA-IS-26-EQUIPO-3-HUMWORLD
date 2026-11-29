@@ -103,6 +103,18 @@ def test_mapa_agrega_por_continente_y_global(client, db):
     assert cuerpo["global"] == {"humor_promedio": 0.0, "cantidad_noticias_evaluadas": 3}
 
 
+def test_mapa_redondea_promedios_a_dos_decimales_en_la_respuesta_api(client, db):
+    europa = _fuente(db, "Europa")
+    for valor in (0.0, 0.0, 1.0):
+        _noticia(db, europa, valor)
+
+    cuerpo = client.get("/api/v1/dashboards/map?fecha=2026-10-18").json()
+
+    assert cuerpo["global"]["humor_promedio"] == 0.33
+    europa_en_respuesta = next(c for c in cuerpo["continentes"] if c["continente"] == "Europa")
+    assert europa_en_respuesta["humor_promedio"] == 0.33
+
+
 def test_continente_sin_tilde_o_en_mayusculas_se_reconoce(client, db):
     _noticia(db, _fuente(db, "AMERICA"), 1.0)
     _noticia(db, _fuente(db, "oceania"), 3.0)

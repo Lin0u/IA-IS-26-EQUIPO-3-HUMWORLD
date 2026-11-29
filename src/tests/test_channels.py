@@ -492,6 +492,10 @@ def test_openapi_declara_listado_y_detalle_de_canales():
     listado = openapi["paths"]["/api/v1/channels"]["get"]
     detalle = openapi["paths"]["/api/v1/channels/{canal_id}"]["get"]
 
+    assert openapi["info"]["title"] == "HumWorld API"
+    assert openapi["info"]["description"] == (
+        "API REST para captura RSS, análisis de sentimiento, dashboards y administración."
+    )
     assert listado["responses"]["200"]["content"]["application/json"]["schema"]
     assert listado["responses"]["400"]["content"]["application/json"]["schema"]
     assert detalle["responses"]["404"]["content"]["application/json"]["schema"]

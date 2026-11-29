@@ -3,9 +3,9 @@
 **Proyecto:** HumWorld — Equipo 3
 **Origen:** PDF de especificaciones (`0 PROYECTO_FINAL_HUMWORLD 260714.pdf`), secciones 4.2.2 (Diccionario de palabras evaluables), 4.2.4 (Procesado de la información), 10.2 (Endpoints mínimos obligatorios: `/dictionary`, `/sentiment`) y 10.4 (Posible algoritmo para cálculo del humor). Algoritmo de agregación decidido y justificado en `ADR-003-eleccion-algoritmo-agregacion-sentimiento.md`, conforme a la sección 11 de las instrucciones del proyecto.
 **Estado general:** Propuesto — historias generadas a partir de los títulos ya oficializados en la hoja "Backlog" de `HumWorld_Anexo_I_Planificacion_actualizado.xlsx` (entregable P3) y de la estimación en puntos ya realizada en Planning Poker (P3, `Anexo-I-Planificacion-entregado-P3.md`, Sprint 2 = 18 puntos). Pendiente de revisión crítica del equipo antes de iniciar Sprint 2.
-**Versión del documento:** v1.17. Ver la Tabla de control de versiones al final del documento para el historial completo.
+**Versión del documento:** v1.19. Ver la Tabla de control de versiones al final del documento para el historial completo.
  
-> **Nota de grounding general:** el PDF exige un algoritmo de análisis de sentimiento "basado en diccionario, LLM u otro método justificado" (Objetivos específicos, punto 2) y ofrece un algoritmo posible (§10.4) como referencia no vinculante ("Esta es solo una posible solución. Cada equipo puede determinar otra manera"). El backlog ya oficializado por el equipo (hoja Excel) eligió un enfoque **híbrido diccionario + ML** (HU-SENT-002-v2, HU-SENT-006, HU-SENT-007). Este documento formaliza esa elección ya tomada por el equipo; no la introduce de nuevo. La parte de diccionario está completamente grounded en el PDF y en la sección 11 de las instrucciones del proyecto (ver `ADR-003-eleccion-algoritmo-agregacion-sentimiento.md`); la parte de ML no estaba especificada en ningún documento fuente más allá del título de la historia — el equipo definió esa arquitectura, documentada en `ADR-004-arquitectura-modelo-ml-sentimiento.md`.
+> **Nota de grounding general:** el PDF exige un algoritmo de análisis de sentimiento "basado en diccionario, LLM u otro método justificado" (Objetivos específicos, punto 2) y ofrece un algoritmo posible (§10.4) como referencia no vinculante ("Esta es solo una posible solución. Cada equipo puede determinar otra manera"). El backlog ya oficializado por el equipo eligió un enfoque **híbrido diccionario + ML** (HU-SENT-002-v4, HU-SENT-006-v2, HU-SENT-007-v4). La parte de diccionario está documentada en `ADR-003-eleccion-algoritmo-agregacion-sentimiento.md`; la decisión original de ML está en ADR-004 y su arquitectura vigente, TF-IDF + Ridge local, en `ADR-007-modelo-ml-local-tfidf.md`.
  
 ---
  
@@ -261,9 +261,9 @@ Escenario: Barrido de respaldo sobre noticias sin humor calculado
 
 Se mantienen sin cambios las decisiones de HU-SENT-002-v3: marca de pendiente `metodo_calculo IS NULL`, recálculo tras cambios del diccionario, cálculo síncrono tras la captura con fallback a diccionario, barrido de respaldo y descarte de una cola de mensajes.
 
-**Valores propuestos, pendientes de validación del equipo:**
-- Timeout de la predicción local: **3 segundos** (salvaguarda; una predicción normal tarda milisegundos).
-- Periodicidad del barrido: **cada 30 minutos**; **500** noticias por ejecución (sin cambios).
+**Parámetros configurables:**
+- Timeout de la predicción local: **3 segundos**, ratificado en ADR-007 el 2026-11-28 (salvaguarda; una predicción normal tarda milisegundos).
+- Periodicidad del barrido: **cada 30 minutos**; **500** noticias por ejecución (propuesta pendiente de validación).
 
 **Decisión pendiente de la PO (antes de activar un modelo en la demostración):** con un modelo activo, el camino de ML calcula **todas** las noticias no excluidas por la lista de HU-SENT-009, incluidas las que el diccionario deja sin humor por no alcanzar el mínimo de términos de HU-SENT-007-v4. Opciones: (a) mantenerlo así; (b) usar ML solo en noticias con al menos el mínimo de términos; (c) usar ML solo en las que el diccionario no puede evaluar. Ver ADR-007, "Riesgo de producto". Hasta que la PO decida, rige (a), que es el comportamiento actual.
 
@@ -336,7 +336,7 @@ Escenario: Noticias calculadas con ML no se recalculan por cambios del diccionar
 (Bloque general DoD, sección 14.) Adicionalmente:
 - Pruebas del camino de ML con un modelo TF-IDF **real y pequeño** entrenado en la propia prueba (dataset de fixture determinista), sin servicios externos ni mocks HTTP.
 - Prueba del modelo incompatible (representación distinta de TF-IDF) y del `.joblib` ilegible: ambos caen al diccionario.
-- Se mantienen las pruebas de fallo forzado, timeout forzado, barrido y recálculo de HU-SENT-002-v3.
+- Se mantienen las pruebas de fallo forzado, timeout forzado, barrido y recálculo de HU-SENT-002-v4.
 - Revisión del equipo de la lógica del algoritmo (sección 12 de las instrucciones del proyecto).
 
 ---
@@ -594,7 +594,7 @@ Escenario: Texto sin términos del diccionario coincidentes
   Y el valor_humor devuelto es NULL, con un indicador explícito de "0 términos evaluados" en la respuesta
 ```
  
-**Nota de grounding (alcance del método):** a diferencia de HU-SENT-002-v3 (que puede usar ML), este endpoint de análisis puntual usa siempre el método determinista de diccionario (HU-SENT-007) — el PDF no exige que el análisis de texto arbitrario pase por el camino de ML, y usar siempre diccionario aquí da una respuesta instantánea y 100% reproducible para pruebas. **Esto es una propuesta del agente PO/Arquitecto, no una decisión ya tomada por el equipo — a confirmar.** Implementada así el 2026-10-19 (rama `feature/polarizacion-analisis`): la respuesta expone `valor_humor`, `cantidad_terminos_evaluados` y `polarizacion_terminos`, según `AnalisisTextoResultado` del contrato; el endpoint no persiste nada. Pendiente de ratificación del equipo en la revisión del PR.
+**Nota de grounding (alcance del método):** a diferencia de HU-SENT-002-v4 (que puede usar ML), este endpoint de análisis puntual usa siempre el método determinista de diccionario (HU-SENT-007-v4) — el PDF no exige que el análisis de texto arbitrario pase por el camino de ML, y usar siempre diccionario aquí da una respuesta instantánea y 100% reproducible para pruebas. **Esto es una propuesta del agente PO/Arquitecto, no una decisión ya tomada por el equipo — a confirmar.** Implementada así el 2026-10-19 (rama `feature/polarizacion-analisis`): la respuesta expone `valor_humor`, `cantidad_terminos_evaluados` y `polarizacion_terminos`, según `AnalisisTextoResultado` del contrato; el endpoint no persiste nada. Pendiente de ratificación del equipo en la revisión del PR.
  
 ### Definition of Done
 (Bloque general DoD, sección 14.)
@@ -612,12 +612,12 @@ Escenario: Texto sin términos del diccionario coincidentes
 
 **Prioridad:** Media
 **Estimación relativa:** M *(orientativa: se reutilizan el endpoint, el versionado y la evaluación de HU-SENT-006; cambia la representación del texto y se retira el cliente de Gemini. El equipo debe validarla con Planning Poker)*
-**Depende de contrato de API:** Sí — `POST /api/v1/trainings`, `contrato-sentimiento-diccionario.openapi.yaml` **v1.6.0** (tag `trainings`).
+**Depende de contrato de API:** Sí — `POST /api/v1/trainings`, `contrato-sentimiento-diccionario.openapi.yaml` **v1.7.0** (tag `trainings`).
 **Variante del algoritmo:** regresor `Ridge` sobre TF-IDF (ADR-007). Las etiquetas de entrenamiento son los valores del promedio simple de términos únicos (HU-SENT-007-v4, ADR-003).
 
-Se heredan de HU-SENT-006 (y de ADR-004, puntos 3 a 6): disparo manual, umbral mínimo configurable (**valor propuesto: 1.000 noticias evaluadas por diccionario**), solo noticias con `metodo_calculo = "diccionario"` y `valor_humor` no nulo como datos de entrenamiento, versionado en `modelos_sentimiento` + `.joblib` en el volumen `modelos_ml`, y evaluación por MAE contra el diccionario sobre un 20 % de validación con semilla 42 (valores propuestos).
+Se heredan de HU-SENT-006 (y de ADR-004, puntos 3 a 6): disparo manual, umbral mínimo configurable (**1.000 noticias evaluadas por diccionario, ratificado en ADR-007 el 2026-11-28**), solo noticias con `metodo_calculo = "diccionario"` y `valor_humor` no nulo como datos de entrenamiento, versionado en `modelos_sentimiento` + `.joblib` en el volumen `modelos_ml`, y evaluación por MAE contra el diccionario sobre un 20 % de validación con semilla 42.
 
-**Valores propuestos, pendientes de validación del equipo** (configurables, ADR-007 punto 1): `ngram_range` (1, 2), `min_df` 2, `max_df` 0,9, `max_features` 20.000, `sublinear_tf`, sin tildes ni mayúsculas; `Ridge(alpha=1.0)`. Tiempo máximo esperado de entrenamiento con unas 1.500 noticias: **60 s** (orientativo; ajustar con la medición real).
+**Parámetros ratificados en ADR-007 el 2026-11-28** (configurables): `ngram_range` (1, 2), `min_df` 2, `max_df` 0,9, `max_features` 20.000, `sublinear_tf`, sin tildes ni mayúsculas; `Ridge(alpha=1.0)`. Tiempo máximo esperado de entrenamiento con unas 1.500 noticias: **60 s** (orientativo; ajustar con la medición real).
 
 ### Criterios de aceptación (Gherkin)
 
@@ -662,7 +662,7 @@ Escenario: Fallo al guardar la nueva versión
 (Bloque general DoD, sección 14.) Adicionalmente:
 - Pruebas del entrenamiento con un dataset de fixture pequeño y determinista y un modelo real (sin mocks de servicios externos, porque ya no existen), incluidas: datos insuficientes (409), registro fallido (se borra el `.joblib`) y la partición sin fuga de vocabulario.
 - Se eliminan `embeddings_service.py`, sus pruebas, los parámetros `gemini_*` y `embeddings_*` y la variable `GEMINI_API_KEY` (compose, `.env.example`, README).
-- Contrato `contrato-sentimiento-diccionario.openapi.yaml` v1.6.0 y Swagger sin 502 ni 503 en `POST /trainings`.
+- Contrato `contrato-sentimiento-diccionario.openapi.yaml` v1.7.0 y Swagger sin 502 ni 503 en `POST /trainings`.
 - Textos del panel Administración → Modelo ML sin referencias a Gemini ni a su cuota.
 - La limitación metodológica (MAE contra diccionario; TF-IDF tiende a reaprender el diccionario) queda declarada en ADR-007.
 
@@ -1164,7 +1164,7 @@ Escenario: Modelo activo inutilizable
 | HU-SENT-005 | Historia de Usuario — **Deprecada**, reemplazada por HU-SENT-005-v2 | — | — | — | — |
 | HU-SENT-005-v2 | Historia de Usuario | Media | 2 (por revalidar) | `POST /api/v1/sentiment` — ver `contrato-sentimiento-diccionario.openapi.yaml` (v1.3.0) | §10.2 |
 | HU-SENT-006 | **Deprecada** (ver HU-SENT-006-v2) | Media | 5 | `POST /api/v1/trainings` — embeddings de Google Gemini + Ridge (ADR-004) | Objetivos específicos #2 (no detallado) |
-| HU-SENT-006-v2 | Historia de Usuario | Media | M (propuesta) | `POST /api/v1/trainings` (contrato v1.6.0: 201/409) — TF-IDF + Ridge local, disparo manual, umbral propuesto: 1.000 noticias (ADR-007) | Objetivos específicos #2 (no detallado) |
+| HU-SENT-006-v2 | Historia de Usuario | Media | M (propuesta) | `POST /api/v1/trainings` (contrato v1.7.0: 201/409) — TF-IDF + Ridge local, disparo manual, umbral propuesto: 1.000 noticias (ADR-007) | Objetivos específicos #2 (no detallado) |
 | HU-SENT-007-v2 | **Deprecada** (ver HU-SENT-007-v3) | Alta | 2 | Interno (servicio compartido) — n = términos únicos; palabra completa, sin mayúsculas ni tildes (conserva ñ), sin lematización | §10.4, sección 11 instrucciones proyecto |
 | HU-SENT-007-v3 | **Deprecada** (ver HU-SENT-007-v4) | Alta | M (propuesta) | Interno — comparación por forma y lema (spaCy), detección de idioma | §4.4, §10.4 |
 | HU-SENT-007-v4 | Enabler Story | Alta | S (propuesta) | Interno + parámetro `minimo_terminos_humor` de `/config` — mínimo de términos únicos (2 por defecto) | §4.4, §10.4 |
@@ -1195,3 +1195,5 @@ Escenario: Modelo activo inutilizable
 | HU-SENT-001-v2 → HU-SENT-001-v3 | v1.15 | 2026-11-12 | Decisión de la PO: `GET /api/v1/dictionary` agrega los filtros opcionales `idioma`, `valor_min` y `valor_max` (400 `RANGO_VALOR_INVALIDO` si el rango está invertido), y la pestaña Diccionario muestra la barra de búsqueda con esos filtros y, a su derecha, el botón "+ Agregar término", que abre el formulario de alta. Motivo: revisar los ~4.100 términos por idioma y valor; los campos del formulario de alta se confundían con filtros. HU-SENT-001-v2 queda Deprecada. Contrato sentimiento-diccionario v1.5.0. |
 | HU-SENT-006 → HU-SENT-006-v2, HU-SENT-002-v3 → HU-SENT-002-v4 | v1.16 | 2026-11-17 | Decisión de la PO tras el diagnóstico de QA del entrenamiento real: con 1.467 noticias, Gemini respondió HTTP 429 (cuota gratuita agotada) a cerca de un tercio del proceso y `POST /trainings` devolvió 502 sin modelo activo. El camino de ML pasa a TF-IDF + Ridge local, sin servicio externo (ADR-007, que reemplaza los puntos 1, 2 y 7 de ADR-004). HU-SENT-006 y HU-SENT-002-v3 quedan Deprecadas. Se retiran 502 y 503 de `POST /trainings` (contrato v1.6.0). HU-SENT-002-v4 registra la decisión pendiente de la PO sobre aplicar ML a las noticias bajo el mínimo de términos. |
 | HU-SENT-010 | v1.17 | 2026-11-17 | Nueva historia por decisión de la PO tras el primer entrenamiento real (MAE 1,33 frente a 2,00 de la referencia): la pestaña Modelo ML muestra la tarjeta del modelo activo (noticias usadas, MAE, referencia y mejora) y permite probarlo con un texto, comparado con el diccionario. Contrato sentimiento-diccionario v1.7.0; migración `c4d9e7a1b2f5`; ADR-007 v1.1. |
+| HU-SENT-006-v2, HU-SENT-002-v4 | v1.18 | 2026-11-28 | Sincroniza las referencias contractuales de `POST /trainings` con v1.7.0 y actualiza las referencias generales al modelo de ML local de ADR-007, sin modificar criterios ni decisiones pendientes de ratificación. |
+| HU-SENT-006-v2, HU-SENT-002-v4 | v1.19 | 2026-11-28 | Registra la ratificación de ADR-007 para el umbral mínimo, los parámetros TF-IDF/Ridge y el timeout de predicción local; mantiene como pendiente la periodicidad y el tamaño de lote del barrido. |
