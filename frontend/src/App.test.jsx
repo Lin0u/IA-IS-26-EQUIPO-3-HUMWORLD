@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { obtenerMapa } from './api/cliente.js'
 import App from './App.jsx'
 
-// El mapa (Leaflet) y las otras pantallas tienen sus propias pruebas o necesitan
+// El mapa D3 y las otras pantallas tienen sus propias pruebas o necesitan
 // un navegador real; aquí se reemplazan por piezas simples.
 vi.mock('./api/cliente.js', () => ({ obtenerMapa: vi.fn() }))
 vi.mock('./pantallas/MapaHumor.jsx', () => ({

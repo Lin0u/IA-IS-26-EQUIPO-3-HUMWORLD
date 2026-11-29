@@ -6,7 +6,7 @@
 HU-DASH-004-v2 y HU-DASH-005-v3
 **Rol responsable:** QA / Documentación
 **Versión:** v1 — 2026-11-28
-**Estado:** Ejecución parcial completada; pendiente de ejecución integral backend
+**Estado:** Suites aprobadas; inspección manual de estados, filtros, teclado y responsive completada; sigue abierto el defecto conocido de refresco del mapa
 
 ## 1. Objetivo
 
@@ -49,6 +49,15 @@ los valores sin recalcular lógica de negocio.
 
 ### Resultado de ejecución — 2026-11-28
 
+**Regresión final del worktree — contenedor Linux aislado**
+
+- Backend: 393/393 aprobadas; cobertura 94,24 %.
+- Frontend: 132/132 aprobadas; cobertura 97,65 % en sentencias, 93,81 % en
+  ramas, 96,38 % en funciones y 97,97 % en líneas.
+- `npm run lint` y `npm run build`: aprobados.
+- **Resultado de las suites: aprobado.** El defecto de refresco del mapa tras
+  captura permanece como bug conocido, no como fallo de estas suites.
+
 **Frontend**
 
 - Entorno: Node.js 26.13.1, npm 11.20.0.
@@ -68,15 +77,74 @@ los valores sin recalcular lógica de negocio.
   `test_news.py` y `test_nube_palabras.py`.
 - Resultado: 50 pruebas aprobadas, 0 fallidas.
 - Cobertura de la ejecución dirigida: 62,06 %.
-- Resultado del comando: no aprobado por cobertura global, porque se ejecutó
-  un subconjunto del proyecto y no la suite completa.
+- Fue una ejecución dirigida de un subconjunto; su cobertura no se usa como
+  cobertura global ni reemplaza la regresión completa aprobada arriba.
 
 **Estado del sprint**
 
-Las pruebas frontend y los endpoints backend específicos del Sprint 3 están
-verdes. La aprobación formal queda pendiente de ejecutar la suite backend
-completa y verificar el umbral de cobertura global ≥80 %, además de realizar
-la prueba E2E frontend–API real que sigue documentada como pendiente.
+Las suites backend y frontend completas del worktree actual están aprobadas
+con cobertura global superior al 80 %. La CI de PR #37 también pasó para el
+último commit publicado, pero no cubre cambios locales posteriores. El E2E manual
+frontend–API real se ejecutó el 2026-11-28: después de capturar desde
+Administración, el mapa conservó el estado anterior hasta recargar la página.
+El defecto sigue abierto y el flujo no se considera aprobado.
+
+El 2026-11-28 (UTC-03; logs del contenedor en UTC: 2026-11-29), en Docker
+aislado con 1.000 noticias sintéticas evaluadas por el servicio de diccionario,
+el mapa y la evolución cargaron datos de la API real. En viewport móvil de
+390 × 844 CSS px no hubo desbordamiento horizontal; la ayuda de humor global
+se pudo abrir con teclado y el foco mostró indicador visible. Es una
+comprobación visual parcial, no representativa de datos reales ni una
+revalidación del refresco tras captura.
+
+En una comprobación manual posterior del mismo entorno:
+
+- Mapa y evolución mostraron el mismo promedio (+0,3) y 1.000 noticias para el
+  29-11-2026. Al elegir el 28-11-2026 se mostró el estado sin datos; al volver
+  al 29-11 se restauró el resultado.
+- En Noticias, el filtro América + Colombia + Negativas mostró 500 noticias
+  en 50 páginas; la primera página presentó valores -5,0. A 390 × 844 CSS px
+  no se observó desbordamiento horizontal.
+- En una comprobación anterior, la Nube mostró el estado vacío porque aquel
+  conjunto sintético no tenía coincidencias en `noticia_termino`; la captura
+  RSS real probada previamente sí había mostrado términos.
+
+La suite frontend cubre errores HTTP 500, falta de conexión y timeout en el
+cliente. La inspección visual manual de esos estados se completó en la ronda
+ampliada que se registra a continuación.
+
+### Revisión manual ampliada — 2026-11-28 (UTC-03)
+
+Realizada con API QA en `127.0.0.1:8002` y Vite en `127.0.0.1:5176`, usando
+el conjunto sintético QA de 1.000 noticias, que en esta ronda sí tenía
+coincidencias persistidas para la Nube. La API y la UI respondieron HTTP 200.
+La ejecución no lanzó capturas ni modificó registros.
+
+- **Estados:** se observaron datos en mapa, Noticias y Nube; estado vacío del
+  mapa para el 28-11, y estados sin resultados de Noticias y Nube al filtrar
+  África/Nigeria. Respuestas HTTP 500 simuladas mostraron mensajes visibles en
+  mapa, Noticias, Nube y Fuentes RSS de Administración. En el mapa el mensaje
+  de error coexistió con el último resultado cargado; no se clasificó como
+  defecto adicional porque el contrato no especifica si se debe borrar ese
+  dato anterior.
+- **Filtros y navegación:** Noticias filtró América + Colombia + Negativas y
+  mostró humor -5,0; Nube aceptó los filtros por continente y país. Al cambiar
+  de vista y volver a Noticias o Nube, los filtros se reiniciaron a sus valores
+  predeterminados. La persistencia entre vistas no está exigida por las
+  historias vigentes; se registra como comportamiento observado, no como fallo.
+- **Teclado:** en Mapa, Noticias, Nube y Administración, Tab alcanzó la primera
+  ayuda de la vista con `:focus-visible` y un anillo de foco latón de 3 px;
+  Enter abrió la ayuda/tooltip en las cuatro vistas.
+- **Responsive:** no hubo desbordamiento horizontal en Mapa, Noticias, Nube ni
+  Administración a 390×844, 768×1024 y 1366×900 CSS px.
+- **Datos sin recálculo frontend:** para el 29-11, la API devolvió `0.25` y la
+  UI lo presentó como `+0.3` según su formato visual; Noticias mostró `+5.5`
+  y los primeros resultados coinciden con los valores `5.5` ya ordenados por
+  la API. El frontend presenta/formatea los valores, no recalcula humor ni
+  influencia.
+- Los estados de carga se observaron durante la carga inicial de evolución y
+  listado; las pruebas automatizadas también cubren error HTTP, desconexión y
+  timeout del cliente.
 
 ## 5. Casos de prueba
 
@@ -105,16 +173,19 @@ la prueba E2E frontend–API real que sigue documentada como pendiente.
 | HU-DASH-005-v3 | Globo | Ubica, etiqueta y ordena continentes |
 | Transversal | API caída o timeout | Mensaje visible y sin bloqueo |
 
-## 6. Pruebas adicionales necesarias
+## 6. Checklist de verificaciones complementarias
 
-- Auditoría visual de los cuatro estados en navegador real.
-- Comparación del mapa y la serie temporal con el mismo rango de datos.
-- Prueba de pérdida de filtro al cambiar de vista.
-- Prueba accesible con navegación por teclado y foco visible.
-- Prueba responsive en escritorio y resolución reducida.
-- Prueba del cliente HTTP con respuestas 400/404/500 y conexión caída.
-- Prueba E2E frontend–API real contra Docker.
-- Verificar que el frontend no calcula ni modifica el humor.
+- [x] Estados de datos, vacío y error inspeccionados en Mapa, Noticias, Nube y
+  Administración; errores simulados solo en la página, sin alterar servicios.
+- [x] Comportamiento de filtros al cambiar entre vistas observado y registrado:
+  vuelven a los valores predeterminados.
+- [x] Navegación por teclado, foco visible y activación de ayuda comprobados en
+  las cuatro vistas.
+- [x] Responsive verificado en móvil, tablet y escritorio en las cuatro vistas.
+- [x] Valores de la API contrastados con la presentación frontend; no se
+  recalculan humor ni influencia en la UI.
+- [ ] Repetir el E2E de captura y mapa después de corregir el defecto conocido
+  de refresco; bloqueado hasta que se implemente/apruebe esa corrección.
 
 ## 7. Ejecución
 
@@ -132,7 +203,8 @@ npm run coverage
 
 - Cobertura frontend ≥80 %.
 - Cobertura backend de los endpoints de dashboard ≥80 %.
-- Todos los estados UI tienen prueba automatizada o manual documentada.
+- Todos los estados UI tienen prueba automatizada o manual documentada; el
+  refresco tras captura sigue abierto como bug conocido.
 - Las vistas explican el valor de humor en pantalla.
 - El mapa, la serie, la nube y el listado usan datos coherentes.
 - No hay llamadas reales a la API en la suite automatizada.
