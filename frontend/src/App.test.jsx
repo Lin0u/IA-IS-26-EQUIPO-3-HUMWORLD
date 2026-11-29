@@ -76,6 +76,23 @@ describe('App', () => {
     expect(obtenerMapa).toHaveBeenLastCalledWith('2026-10-01')
   })
 
+  it('vuelve a pedir el mapa al regresar desde otra pantalla (defecto de QA)', async () => {
+    render(<App />)
+    await screen.findByText(/mapa listo/)
+    expect(obtenerMapa).toHaveBeenCalledTimes(1)
+
+    await userEvent.click(screen.getByRole('button', { name: 'HumWorld: ir al mapa de humor' }))
+    expect(obtenerMapa).toHaveBeenCalledTimes(1) // ya estaba en el mapa: no repite
+
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir menú' }))
+    await userEvent.click(screen.getByRole('button', { name: /Noticias/ }))
+    expect(screen.getByText('pantalla noticias')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'HumWorld: ir al mapa de humor' }))
+    await screen.findByText(/mapa listo/)
+    expect(obtenerMapa).toHaveBeenCalledTimes(2)
+  })
+
   it('pasa el error de la API al mapa', async () => {
     obtenerMapa.mockRejectedValue(new Error('sin conexión'))
     render(<App />)

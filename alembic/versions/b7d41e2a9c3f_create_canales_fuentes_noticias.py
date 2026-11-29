@@ -91,15 +91,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index("ix_noticias_identificador_item_rss", table_name="noticias")
-    op.drop_index("ix_noticias_fuente_rss_id", table_name="noticias")
-    op.drop_index("ix_noticias_id", table_name="noticias")
+    # Se borran las tablas directamente (de la dependiente a la principal): sus
+    # índices se eliminan con ellas. Borrar antes los índices de las claves
+    # foráneas fallaba en MySQL con el error 1553 (defecto de QA del 2026-11-28).
     op.drop_table("noticias")
-    op.drop_index("ix_fuentes_rss_canal_id", table_name="fuentes_rss")
-    op.drop_index("ix_fuentes_rss_id", table_name="fuentes_rss")
     op.drop_table("fuentes_rss")
-    op.drop_index("ix_canales_noticias_continente", table_name="canales_noticias")
-    op.drop_index("ix_canales_noticias_nombre", table_name="canales_noticias")
-    op.drop_index("ix_canales_noticias_id", table_name="canales_noticias")
     op.drop_table("canales_noticias")
     sa.Enum(name="estadocircuitbreaker").drop(op.get_bind(), checkfirst=True)
