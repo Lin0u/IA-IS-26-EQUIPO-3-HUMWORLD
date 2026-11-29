@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.models.canal import CanalNoticias
 from app.models.fuente import EstadoCircuitBreaker, FuenteRSS
+from app.models.noticia import Noticia
+from app.repositories.noticias import NoticiaRepository
 
 
 class FuenteRSSRepository:
@@ -112,13 +114,20 @@ class FuenteRSSRepository:
         db.refresh(fuente)
         return fuente
 
-    def eliminar_logicamente(self, db: Session, fuente: FuenteRSS) -> None:
-        fuente.activo = False
-        try:
-            db.commit()
-        except SQLAlchemyError:
-            db.rollback()
-            raise
+    def eliminar_logicamente(self, db: Session, fuente: FuenteRSS) -> int:
+        """HU-RSS-005-v2: baja lógica de la fuente y borrado de sus noticias.
+
+        La fuente queda con activo = false (sigue visible con ?activo=false, para
+        auditoría). Sus noticias y sus coincidencias se borran en la misma
+        transacción que la baja. Devuelve cuántas noticias se borraron.
+        """
+
+        def desactivar() -> None:
+            fuente.activo = False
+
+        return NoticiaRepository().eliminar_donde(
+            db, Noticia.fuente_rss_id == fuente.id, cambios_extra=desactivar
+        )
 
     def actualizar(
         self,
@@ -134,4 +143,4 @@ class FuenteRSSRepository:
             db.rollback()
             raise
         db.refresh(fuente)
-        return fuente
+        return fuente

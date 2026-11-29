@@ -134,15 +134,19 @@ class NoticiaRepository:
             raise
         return resultado.rowcount
 
-    def eliminar_registradas_antes_de(self, db: Session, limite: datetime) -> int:
-        """Purgado (HU-ADMIN-002/003): borra las noticias con fecha_registro < limite.
+    def eliminar_donde(self, db: Session, *condiciones, cambios_extra=None) -> int:
+        """Borra las noticias que cumplen las condiciones y sus coincidencias.
 
-        Borra primero sus coincidencias (HU-SENT-008, composición) y luego las
+        Borrado común del purgado (HU-ADMIN-002/003), de una noticia
+        (HU-ADMIN-005) y de las noticias de una fuente eliminada (HU-RSS-005-v2).
+        Primero borra las coincidencias (HU-SENT-008, composición) y luego las
         noticias, en una sola transacción. El borrado explícito de
         noticia_termino no depende de que el motor aplique ON DELETE CASCADE
-        (SQLite no lo hace sin PRAGMA foreign_keys).
+        (SQLite no lo hace sin PRAGMA foreign_keys). `cambios_extra` permite
+        sumar otro cambio a la misma transacción (por ejemplo, desactivar la
+        fuente). Devuelve cuántas noticias se borraron.
         """
-        ids = select(Noticia.id).where(Noticia.fecha_registro < limite)
+        ids = select(Noticia.id).where(*condiciones)
         try:
             db.execute(
                 delete(CoincidenciaTermino)
@@ -150,13 +154,21 @@ class NoticiaRepository:
                 .execution_options(synchronize_session=False)
             )
             resultado = db.execute(
-                delete(Noticia)
-                .where(Noticia.fecha_registro < limite)
-                .execution_options(synchronize_session=False)
+                delete(Noticia).where(*condiciones).execution_options(synchronize_session=False)
             )
+            if cambios_extra is not None:
+                cambios_extra()
             db.commit()
         except SQLAlchemyError:
             db.rollback()
             raise
         db.expire_all()
         return resultado.rowcount
+
+    def eliminar_por_id(self, db: Session, noticia_id: int) -> bool:
+        """HU-ADMIN-005: borra una noticia; False si no existe."""
+        return self.eliminar_donde(db, Noticia.id == noticia_id) > 0
+
+    def eliminar_registradas_antes_de(self, db: Session, limite: datetime) -> int:
+        """Purgado (HU-ADMIN-002/003): borra las noticias con fecha_registro < limite."""
+        return self.eliminar_donde(db, Noticia.fecha_registro < limite)

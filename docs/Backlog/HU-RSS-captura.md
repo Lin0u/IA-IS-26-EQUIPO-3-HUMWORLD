@@ -3,7 +3,7 @@
 **Proyecto:** HumWorld — Equipo 3
 **Módulo:** Captura RSS (gestión de canales/fuentes, cron de captura, actualización manual)
 **Fuente:** `0 PROYECTO_FINAL_HUMWORLD 260714.pdf`, secciones 4.2.1 (Orígenes de Información, pág. 5), 4.2.3 (Captura de Información, pág. 5), 4.2.4 (Procesado de la información, pág. 6) y 10.2 (Endpoints mínimos obligatorios, pág. 13).
-**Versión del documento:** v1.12. HU-RSS-009 pasa a Deprecada y se crea HU-RSS-009-v2: la carga inicial deja de exponerse como endpoint (`POST /api/v1/seeds`) y pasa a ser un script interno idempotente (Historia Técnica/Enabler Story). Ver la Tabla de control de versiones para el historial completo.
+**Versión del documento:** v1.13 (2026-11-29: HU-RSS-005-v2 y HU-RSS-011). En v1.12, HU-RSS-009 pasa a Deprecada y se crea HU-RSS-009-v2: la carga inicial deja de exponerse como endpoint (`POST /api/v1/seeds`) y pasa a ser un script interno idempotente (Historia Técnica/Enabler Story). Ver la Tabla de control de versiones para el historial completo.
 **Estado general:** Propuesto (pendiente de revisión crítica y Planning Poker por el equipo, según Práctica P3, Paso 2 y Paso 4)
  
 **Nota de alcance (grounding):** la tabla de endpoints mínimos obligatorios (sección 10.2) solo lista `/sources` (Fuentes RSS) como categoría de endpoint explícita. La gestión de **canales** (medios de comunicación) está exigida funcionalmente en la sección 4.2.1 ("El sistema permitirá dar de alta canales (medios) y fuentes RSS dentro de cada canal"), pero no aparece como categoría separada en la tabla de mínimos. Dado que la tabla se define como "mínimos obligatorios" (piso, no techo) y la funcionalidad de canales está explícitamente descrita en el cuerpo del documento, se incluye un recurso `/channels` adicional — interpretación confirmada por el equipo al formalizar **HU-RSS-010** (ver más abajo), que documenta con criterios Gherkin propios el listado de canales (`GET /api/v1/channels`, `GET /api/v1/channels/{id}`).
@@ -39,6 +39,9 @@ El equipo decidió además paginar tanto el listado de Canales (HU-RSS-010) como
 | HU-RSS-006-v2 | v1 | 2026-11-17 | Creación. Reemplaza el escenario "Noticia duplicada" de la v1 por tres escenarios explícitos (mismo identificador en dos canales distintos → se guardan ambas; en dos fuentes del mismo canal → una sola; repetido en el mismo feed → una sola), conservando los otros dos escenarios de la v1 sin cambios. Incorpora además el hallazgo **R7**: si un ítem no trae `guid`/`id`, se usa el enlace (`link`) como identificador en vez de descartarlo; solo se descarta si tampoco tiene enlace o título. Decisión de la PO del 2026-11-17. |
 | HU-RSS-006-v2 | v1 (robustez de longitudes, R7) | 2026-11-20 | A partir del hallazgo del QA de captura y del feedback de la PO del 2026-11-20: `identificador_item_rss` es `String(255)` y `enlace_original` `String(500)`. Un `guid`/enlace más largo hacía que MySQL rechazara el **lote completo** con `DataError` (no `IntegrityError`, por lo que no se capturaba: la fuente dejaba de capturar y el Circuit Breaker no contaba el fallo); SQLite no valida longitudes, así que las pruebas no lo detectaban. Ahora, en `captura_service._mapear_item`: si el identificador supera 255 caracteres se sustituye por `"sha256:<hexdigest>"` (determinista, conserva la deduplicación por canal); si el enlace supera 500 se **omite el ítem** con un `warning` (el enlace es dato de salida y no puede sustituirse sin perder información). No cambia el contrato ni los criterios de aceptación. Pruebas nuevas en `src/tests/test_captura_automatica.py` (identificador de 300 caracteres; enlace de más de 500 que no rompe el resto del lote). |
 | HU-RSS-008 | v1 (forzar con circuito abierto) | 2026-11-20 | Decisión de la PO del 2026-11-20: la captura **manual** debe "forzar" la captura también cuando el Circuit Breaker de la fuente está ABIERTO y la ventana de espera sigue vigente, coherente con el "forzar manualmente" del rol de usuario de esta historia. Antes, la captura manual reutilizaba `ejecutar_captura` sin distinción y era rechazada con `FALLIDA_CIRCUITO_ABIERTO` igual que el cron. Ahora `ejecutar_captura` acepta `forzar`: el cron sigue esperando a que termine la ventana, pero los dos caminos manuales (`ejecutar_captura_manual_fuente` y `ejecutar_captura_manual_multiple`) pasan `forzar=True` y hacen el intento de prueba SEMI_ABIERTO (un único intento, sin reintentos): si tiene éxito el circuito se cierra; si falla, vuelve a ABIERTO. No cambia el contrato ni los códigos HTTP de los endpoints. Pruebas nuevas en `src/tests/test_captura_manual.py` (intento forzado exitoso que cierra el circuito; intento forzado fallido que lo reabre). |
+| HU-RSS-005 | v1 → **Deprecada** | 2026-11-29 | Se depreca en favor de **HU-RSS-005-v2**. Motivo: el checklist de validación funcional (punto 5, PARCIAL) exige que al eliminar una fuente se borren sus noticias; la v1 solo la desactivaba y dejaba abierta la nota de diseño. Decisión de la PO del 2026-11-29. |
+| HU-RSS-005-v2 | v1 | 2026-11-29 | Creación. `DELETE /sources/{id}` mantiene la baja lógica y borra las noticias de la fuente y sus coincidencias; `PATCH activo=false` sigue siendo solo una pausa. Botón "Eliminar" con confirmación en el panel. Contrato v1.10.0. 5 escenarios. |
+| HU-RSS-011 | v1 | 2026-11-29 | Creación. Historial de ejecuciones de captura (`GET /captures`, tabla `ejecuciones_captura`, migración `f9c3b1d7a2e6`) y fecha y hora de captura en cada noticia. Origen: checklist de validación funcional, punto 7 (PARCIAL). Contrato v1.10.0. 7 escenarios. |
  
 ---
  
@@ -310,7 +313,71 @@ Escenario: Idempotencia de PUT
  
 ---
  
-## HU-RSS-005 — Eliminación de Fuente RSS
+## HU-RSS-005-v2 — Eliminación de Fuente RSS con borrado de sus noticias
+
+**Reemplaza a:** HU-RSS-005 (Deprecada). **Qué cambió:** al eliminar una fuente con `DELETE /api/v1/sources/{id}`, además de la baja lógica (`activo = false`), se borran todas sus noticias y las coincidencias término–noticia de esas noticias (HU-SENT-008). Se agrega el botón "Eliminar" en el bloque 3 de la pestaña Fuentes RSS del panel, con confirmación. **Por qué:** el checklist de validación funcional del curso (punto 5) exige que "las noticias asociadas a la fuente (si existen) se borran"; quedó como PARCIAL porque la eliminación solo desactivaba la fuente. Esto cierra la nota de diseño de HU-RSS-005 (cascada o desasociación), pendiente desde la v1. Decisión de la PO del 2026-11-29.
+
+**Tipo:** Historia de Usuario
+**Como** administrador del sistema,
+**quiero** eliminar una fuente RSS que ya no debe capturarse, junto con las noticias que se capturaron desde ella,
+**para** que ni el cron siga consultándola ni sus noticias sigan influyendo en el humor, el mapa y la nube de palabras.
+
+**Prioridad:** Media
+**Estimación relativa:** S *(orientativo, sujeto a Planning Poker)*
+**Depende de contrato de API:** Sí — `DELETE /api/v1/sources/{id}` — ver `contrato-canales-fuentes-rss.openapi.yaml` (v1.10.0).
+
+**Decisiones:**
+1. **La fuente se da de baja lógicamente y sus noticias se borran físicamente.** La fila de la fuente se conserva con `activo = false`, visible con `?activo=false` para auditoría, como en la v1. Sus noticias y sus coincidencias se borran en la misma transacción, igual que el purgado (HU-ADMIN-002/003), sin depender de `ON DELETE CASCADE`.
+2. **Desactivar no es eliminar.** `PATCH` con `activo = false` (HU-RSS-004, botón "Desactivar") solo pausa la captura y conserva las noticias. Eliminar es irreversible para las noticias, por eso el panel pide confirmación y lo advierte.
+3. **Sin cambio de esquema.** No se modifican las claves foráneas.
+
+### Criterios de aceptación (Gherkin)
+
+```gherkin
+Escenario: Eliminación exitosa con borrado de noticias
+  Dado que existe una fuente RSS activa con id=X y 1 noticia capturada desde ella
+  Cuando el administrador envía DELETE a /api/v1/sources/X
+  Entonces el sistema responde con código HTTP 204 sin cuerpo
+  Y una consulta posterior GET a /api/v1/sources/X responde con código HTTP 404
+  Y la noticia ya no existe
+  Y la fuente aparece en GET /api/v1/sources?activo=false
+
+Escenario: Solo se borran las noticias de la fuente eliminada
+  Dado dos fuentes X e Y, con una noticia cada una, ambas con una coincidencia de término
+  Cuando el administrador envía DELETE a /api/v1/sources/X
+  Entonces la noticia de Y y su coincidencia se conservan
+  Y la noticia de X y su coincidencia ya no existen
+
+Escenario: Desactivar conserva las noticias
+  Dado que existe una fuente RSS con id=X y 1 noticia
+  Cuando el administrador envía PATCH a /api/v1/sources/X con {"activo": false}
+  Entonces la noticia se conserva
+
+Escenario: Eliminación de fuente inexistente o ya eliminada
+  Dado que no existe ninguna fuente RSS activa con id=X
+  Cuando el administrador envía DELETE a /api/v1/sources/X
+  Entonces el sistema responde con código HTTP 404 y codigo "FUENTE_RSS_NO_ENCONTRADA"
+
+Escenario: Eliminación desde el panel
+  Dado la tabla de fuentes del panel con una fuente activa
+  Cuando el administrador presiona "Eliminar" y confirma el aviso "Se borrarán todas sus noticias"
+  Entonces el panel envía DELETE /api/v1/sources/{id} y muestra "Fuente eliminada junto con sus noticias."
+  Y si no confirma, no envía nada
+```
+
+### Definition of Done
+(Bloque general DoD, sección 14.) Además:
+- Pruebas en `src/tests/test_sources.py` (borrado de noticias y coincidencias, aislamiento entre fuentes, PATCH que conserva) y en `frontend/src/pantallas/Administracion.test.jsx` (confirmación).
+- `contrato-canales-fuentes-rss.openapi.yaml` v1.10.0 revisado por el equipo.
+- Validado visualmente en al menos una resolución de pantalla, registrada en el Pull Request.
+
+**Estado de implementación (2026-11-29):** implementada en la rama `feature/checklist-parciales`, pendiente de revisión en el PR.
+
+---
+
+## HU-RSS-005 — Eliminación de Fuente RSS — **DEPRECADA (2026-11-29, ver HU-RSS-005-v2)**
+
+> **Deprecada** en favor de **HU-RSS-005-v2** (decisión de la PO del 2026-11-29): la nota de diseño quedó resuelta con la opción de borrar las noticias de la fuente eliminada. Se conserva íntegra por trazabilidad.
  
 **Tipo:** Historia de Usuario
 **Como** administrador del sistema,
@@ -764,6 +831,75 @@ Escenario: Consulta de detalle de un canal inexistente
  
 ---
  
+## HU-RSS-011 — Historial de ejecuciones de captura
+
+**Tipo:** Historia de Usuario
+**Como** administrador del sistema,
+**quiero** ver un historial de las ejecuciones de captura, que distinga las automáticas del cron de las manuales, y ver en cada noticia la fecha y hora en que se capturó,
+**para** comprobar que la captura automática está corriendo con la periodicidad configurada y cuándo entró cada noticia.
+
+**Origen:** checklist de validación funcional del curso, punto 7 ("queda evidencia de la ejecución automática y, en la noticia, de la fecha y hora de captura"), marcado PARCIAL: la ejecución del cron solo quedaba en el log del contenedor y Noticias mostraba solo el día de publicación. PDF §4.2.3 (captura periódica) y §4.2.4 (fecha y hora de registro). Decisión de la PO del 2026-11-29.
+
+**Prioridad:** Media
+**Estimación relativa:** M *(orientativo, sujeto a Planning Poker)*
+**Depende de contrato de API:** Sí — `GET /api/v1/captures` — ver `contrato-canales-fuentes-rss.openapi.yaml` (v1.10.0, esquema `EjecucionCaptura`).
+
+**Decisiones:**
+1. **Nueva tabla `ejecuciones_captura`** (migración `f9c3b1d7a2e6`), con origen, inicio, fin, fuentes consultadas, fuentes con error y noticias nuevas. Es un registro de auditoría independiente: no referencia fuentes ni noticias, así que el purgado no lo afecta.
+2. **Se registra una fila por ejecución:** la del cron (`automatica`, aunque no haya fuentes activas, como evidencia de que corrió), la de `POST /sources/{id}/captures` y la de `POST /captures` (`manual`). Una "fuente con error" es la que no terminó en estado `exitosa`.
+3. **Retención:** se conservan las últimas 500 ejecuciones. Es un valor propuesto, por ratificar por el equipo.
+4. **Un fallo al registrar no interrumpe la captura:** se informa en el log y la captura sigue.
+5. **Presentación:** el panel muestra las últimas 10 ejecuciones en el bloque 4 de Fuentes RSS. Cada noticia del listado muestra "Capturada dd-mm-aaaa, hh:mm" (`fecha_registro`, guardada en UTC y mostrada en la hora local del navegador).
+
+### Criterios de aceptación (Gherkin)
+
+```gherkin
+Escenario: El cron deja evidencia de su ejecución
+  Dado 3 fuentes activas, una de las cuales falla, y las otras traen 3 noticias nuevas cada una
+  Cuando se ejecuta la captura automática
+  Entonces queda 1 ejecución con origen "automatica", 3 fuentes consultadas, 1 con error y 6 noticias nuevas
+  Y su fecha de fin es igual o posterior a la de inicio
+
+Escenario: Cron sin fuentes activas
+  Dado que no hay fuentes activas
+  Cuando se ejecuta la captura automática
+  Entonces queda 1 ejecución con origen "automatica" y 0 fuentes consultadas
+
+Escenario: Capturas manuales
+  Cuando el administrador captura 1 fuente y luego un lote de 2
+  Entonces quedan 2 ejecuciones con origen "manual", con 1 y 2 fuentes consultadas
+
+Escenario: Consulta del historial
+  Dado 3 ejecuciones registradas
+  Cuando se envía GET a /api/v1/captures
+  Entonces la respuesta las lista de la más reciente a la más antigua
+  Y con ?origen=automatica&limite=1 devuelve solo la automática más reciente
+
+Escenario: Parámetros inválidos
+  Cuando se envía GET a /api/v1/captures con origen=cron, limite=0 o limite=101
+  Entonces la respuesta es 400 con el esquema Error
+
+Escenario: Retención
+  Dado que se conservan como máximo N ejecuciones
+  Cuando se registra la ejecución N+1
+  Entonces se borra la más antigua
+
+Escenario: Fecha y hora de captura en la noticia
+  Dado una noticia con fecha_registro "2026-10-02T10:00:00" (UTC)
+  Cuando el usuario abre Noticias
+  Entonces la noticia muestra "Capturada" con la fecha y la hora local correspondiente
+```
+
+### Definition of Done
+(Bloque general DoD, sección 14.) Además:
+- Migración `f9c3b1d7a2e6` probada con `upgrade` → `downgrade` → `upgrade` en MySQL/MariaDB.
+- Pruebas en `src/tests/test_ejecuciones_captura.py` (captura simulada, sin red), `Administracion.test.jsx`, `ListadoNoticias.test.jsx` y `utilidades/fechas.test.js`.
+- Validado visualmente en al menos una resolución de pantalla, registrada en el Pull Request.
+
+**Estado de implementación (2026-11-29):** implementada en la rama `feature/checklist-parciales`, pendiente de revisión en el PR.
+
+---
+
 ## Resumen de trazabilidad
  
 | HU | Tipo | Prioridad | Endpoint(s) asociado(s) | Origen (PDF) |
@@ -773,13 +909,15 @@ Escenario: Consulta de detalle de un canal inexistente
 | HU-RSS-003 | **Deprecada** (ver HU-RSS-003-v2) | Alta | `GET /api/v1/sources`, `GET /api/v1/sources/{id}` | 10.2 |
 | HU-RSS-003-v2 | Historia de Usuario | Alta | `GET /api/v1/sources` (paginado, orden por `canal_id`+`url`), `GET /api/v1/sources/{id}` | 10.2 |
 | HU-RSS-004 | Historia de Usuario | Media | `PUT`/`PATCH /api/v1/sources/{id}` | 10.2 |
-| HU-RSS-005 | Historia de Usuario | Media | `DELETE /api/v1/sources/{id}` | 10.2 |
+| HU-RSS-005 | **Deprecada** (ver HU-RSS-005-v2) | Media | `DELETE /api/v1/sources/{id}` | 10.2 |
+| HU-RSS-005-v2 | Historia de Usuario | Media | `DELETE /api/v1/sources/{id}` (baja lógica + borrado de sus noticias) | 10.2 |
 | HU-RSS-006 | Enabler Story | Alta | (interno — scheduler) | 4.2.3, 4.2.4 |
 | HU-RSS-007 | Historia de Usuario | Media | `GET`/`PUT /api/v1/config` | 4.2.3, 10.2 |
 | HU-RSS-008 | Historia de Usuario | Media | `POST /api/v1/sources/{id}/captures` (individual, síncrono), `POST /api/v1/captures` (lote, síncrono) | 4.2.3 |
 | HU-RSS-009 | **Deprecada** (ver HU-RSS-009-v2) | Alta | `POST /api/v1/seeds` (retirado del contrato en v1.7.0) | 4.2.1 |
 | HU-RSS-009-v2 | Enabler Story | Alta | (interno — script `python -m scripts.seed`, sin endpoint) | 4.2.1 |
 | HU-RSS-010 | Historia de Usuario | Alta | `GET /api/v1/channels` (paginado, orden alfabético por `nombre`), `GET /api/v1/channels/{id}` | 4.2.1 |
+| HU-RSS-011 | Historia de Usuario | Media | `GET /api/v1/captures` (historial de ejecuciones) | 4.2.3, 4.2.4 |
  
 **Recordatorio:** todas las estimaciones (S/M/L) son un punto de partida orientativo generado por el agente Product Owner/Arquitecto, sujetas a validación mediante Planning Poker real por el equipo (sección 4 de las instrucciones del proyecto).
  

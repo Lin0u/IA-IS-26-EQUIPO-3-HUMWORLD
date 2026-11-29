@@ -1,17 +1,21 @@
 // HumWorld - pestaña "Fuentes RSS" del panel de administración.
 // Origen: HU-RSS-001 (alta de canal), HU-RSS-002 (alta de fuente), HU-RSS-003-v2
-// (consulta con filtros), HU-RSS-004 y HU-RSS-005 (desactivar/reactivar: baja
-// lógica) y HU-RSS-008 (captura manual). PDF §4.1 punto 4 y §4.2.1.
+// (consulta con filtros), HU-RSS-004 (desactivar/reactivar: pausa la captura),
+// HU-RSS-005-v2 (eliminar: baja de la fuente y borrado de sus noticias) y
+// HU-RSS-008 (captura manual) y HU-RSS-011 (historial de capturas, bloque 4). PDF §4.1 punto 4 y §4.2.1.
 // HU-DASH-004: la pestaña se divide en 3 bloques numerados (canal, fuente RSS y
 // fuentes registradas) para que se entienda qué es cada cosa.
 import { useEffect, useState } from 'react'
+import { formatoFechaHora } from '../../utilidades/fechas.js'
 import {
   cambiarEstadoFuente,
   capturarFuente,
   capturarFuentes,
   crearCanal,
+  eliminarFuente,
   crearFuente,
   obtenerCanales,
+  obtenerEjecucionesCaptura,
   obtenerFuentes,
 } from '../../api/cliente.js'
 import { LISTA_CATEGORIAS_IPTC, nombreCategoria } from '../../utilidades/iptc.js'
@@ -62,6 +66,7 @@ export default function FuentesAdmin() {
   const [nuevaFuente, setNuevaFuente] = useState({ canalId: '', url: '', categoriaIptc: '' })
   const [nuevoCanal, setNuevoCanal] = useState({ nombre: '', continente: '', pais: '' })
   const [verCanales, setVerCanales] = useState(false)
+  const [ejecuciones, setEjecuciones] = useState(null)
 
   useEffect(() => {
     let vigente = true
@@ -82,6 +87,17 @@ export default function FuentesAdmin() {
       vigente = false
     }
   }, [filtros, pagina, version])
+
+  // HU-RSS-011: se recarga junto con la tabla, así una captura manual aparece al tiro.
+  useEffect(() => {
+    let vigente = true
+    obtenerEjecucionesCaptura()
+      .then((lista) => vigente && setEjecuciones(lista))
+      .catch(() => vigente && setEjecuciones([]))
+    return () => {
+      vigente = false
+    }
+  }, [version])
 
   const nombreCanal = (id) => canales.find((canal) => canal.id === id)?.nombre ?? `Canal ${id}`
 
@@ -148,6 +164,13 @@ export default function FuentesAdmin() {
       return
     }
     const ok = await ejecutar(() => cambiarEstadoFuente(fuente.id, !fuente.activo), `Fuente ${accion}.`, 'lista')
+    if (ok) recargar()
+  }
+
+  async function eliminar(fuente) {
+    const mensaje = `¿Eliminar la fuente ${fuente.url}? Se borrarán todas sus noticias. Esta acción no se puede deshacer.`
+    if (!window.confirm(mensaje)) return
+    const ok = await ejecutar(() => eliminarFuente(fuente.id), 'Fuente eliminada junto con sus noticias.', 'lista')
     if (ok) recargar()
   }
 
@@ -474,6 +497,11 @@ export default function FuentesAdmin() {
                           >
                             {fuente.activo ? 'Desactivar' : 'Reactivar'}
                           </button>
+                          {fuente.activo && (
+                            <button type="button" className="filtro peligro" onClick={() => eliminar(fuente)}>
+                              Eliminar
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -500,6 +528,49 @@ export default function FuentesAdmin() {
               </nav>
             )}
           </>
+        )}
+      </section>
+
+      <section className="admin-bloque" aria-labelledby="bloque-historial">
+        <div className="titulo-con-ayuda">
+          <h3 id="bloque-historial" className="admin-bloque-titulo">
+            <span className="admin-bloque-numero">4</span> Historial de capturas
+          </h3>
+          <Ayuda titulo="Historial de capturas">
+            Cada fila es una vuelta de captura: &quot;Automática&quot; la hizo el sistema solo, según la periodicidad de
+            Parámetros; &quot;Manual&quot; la pediste con &quot;Capturar ahora&quot;.
+          </Ayuda>
+        </div>
+        <p className="admin-bloque-texto">
+          Las últimas 10 ejecuciones, de la más reciente. Sirve para comprobar que la captura automática está corriendo.
+        </p>
+        {ejecuciones === null && <p className="admin-bloque-texto">Cargando historial…</p>}
+        {ejecuciones?.length === 0 && <p className="admin-bloque-texto">Todavía no hay capturas registradas.</p>}
+        {ejecuciones?.length > 0 && (
+          <div className="admin-tabla-contenedor">
+            <table className="admin-tabla" aria-label="Historial de capturas">
+              <thead>
+                <tr>
+                  <th scope="col">Inicio</th>
+                  <th scope="col">Origen</th>
+                  <th scope="col">Fuentes</th>
+                  <th scope="col">Con error</th>
+                  <th scope="col">Noticias nuevas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ejecuciones.map((ejecucion) => (
+                  <tr key={ejecucion.id}>
+                    <td>{formatoFechaHora(ejecucion.fecha_inicio)}</td>
+                    <td>{ejecucion.origen === 'automatica' ? 'Automática' : 'Manual'}</td>
+                    <td>{ejecucion.fuentes_consultadas}</td>
+                    <td>{ejecucion.fuentes_con_error}</td>
+                    <td>{ejecucion.noticias_nuevas}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

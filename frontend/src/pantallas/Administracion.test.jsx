@@ -11,6 +11,8 @@ vi.mock('../api/cliente.js', () => ({
   crearCanal: vi.fn(),
   crearFuente: vi.fn(),
   cambiarEstadoFuente: vi.fn(),
+  eliminarFuente: vi.fn(),
+  obtenerEjecucionesCaptura: vi.fn(),
   capturarFuente: vi.fn(),
   capturarFuentes: vi.fn(),
   obtenerTerminos: vi.fn(),
@@ -79,6 +81,26 @@ beforeEach(() => {
     minimo_terminos_humor: 2,
   })
   api.obtenerModeloActivo.mockResolvedValue(null)
+  api.obtenerEjecucionesCaptura.mockResolvedValue([
+    {
+      id: 2,
+      origen: 'automatica',
+      fecha_inicio: '2026-11-29T10:05:00',
+      fecha_fin: '2026-11-29T10:05:40',
+      fuentes_consultadas: 12,
+      fuentes_con_error: 1,
+      noticias_nuevas: 34,
+    },
+    {
+      id: 1,
+      origen: 'manual',
+      fecha_inicio: '2026-11-29T09:00:00',
+      fecha_fin: '2026-11-29T09:00:05',
+      fuentes_consultadas: 1,
+      fuentes_con_error: 0,
+      noticias_nuevas: 2,
+    },
+  ])
   confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true)
 })
 
@@ -260,6 +282,34 @@ describe('Fuentes RSS', () => {
     await usuario.click(within(fila).getByRole('button', { name: 'Desactivar' }))
     expect(api.cambiarEstadoFuente).toHaveBeenCalledWith(1, false)
     expect(await screen.findByText('Fuente desactivada.')).toBeInTheDocument()
+  })
+
+  it('elimina la fuente y sus noticias solo si se confirma (HU-RSS-005-v2)', async () => {
+    api.eliminarFuente.mockResolvedValue(null)
+    const usuario = await abrir()
+    const fila = (await screen.findByText('https://medio.test/rss/1')).closest('tr')
+    confirmar.mockReturnValueOnce(false)
+    await usuario.click(within(fila).getByRole('button', { name: 'Eliminar' }))
+    expect(api.eliminarFuente).not.toHaveBeenCalled()
+    await usuario.click(within(fila).getByRole('button', { name: 'Eliminar' }))
+    expect(confirmar).toHaveBeenLastCalledWith(expect.stringContaining('Se borrarán todas sus noticias'))
+    expect(api.eliminarFuente).toHaveBeenCalledWith(1)
+    expect(await screen.findByText('Fuente eliminada junto con sus noticias.')).toBeInTheDocument()
+  })
+
+  it('muestra el historial de capturas automáticas y manuales (HU-RSS-011)', async () => {
+    await abrir()
+    const tabla = await screen.findByRole('table', { name: 'Historial de capturas' })
+    const filas = within(tabla).getAllByRole('row')
+    expect(within(filas[1]).getByText('Automática')).toBeInTheDocument()
+    expect(within(filas[1]).getByText('34')).toBeInTheDocument()
+    expect(within(filas[2]).getByText('Manual')).toBeInTheDocument()
+  })
+
+  it('sin historial disponible avisa que no hay capturas (HU-RSS-011)', async () => {
+    api.obtenerEjecucionesCaptura.mockRejectedValue(new Error('sin conexión'))
+    await abrir()
+    expect(await screen.findByText('Todavía no hay capturas registradas.')).toBeInTheDocument()
   })
 
   it('reactiva sin pedir confirmación', async () => {

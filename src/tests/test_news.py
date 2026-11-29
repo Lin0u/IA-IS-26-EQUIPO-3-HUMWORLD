@@ -211,3 +211,39 @@ def test_detalle_inexistente_responde_404(client):
     respuesta = client.get("/api/v1/news/999")
     assert respuesta.status_code == 404
     assert respuesta.json()["codigo"] == "NOTICIA_NO_ENCONTRADA"
+
+
+# HU-ADMIN-005: DELETE /news/{id}
+def test_eliminar_noticia_y_sus_coincidencias(client, db):
+    noticia = _noticia(db, _fuente(db, "Dawn", "Asia", "Pakistán"), "Borrar", -2.0, 19)
+    otra = _noticia(db, _fuente(db, "RNZ", "Oceanía"), "Queda", 1.0, 19)
+    termino = TerminoDiccionario(palabra="crisis", idioma="en", valor=-6)
+    db.add(termino)
+    db.flush()
+    db.add_all(
+        [
+            CoincidenciaTermino(noticia_id=noticia.id, termino_id=termino.id),
+            CoincidenciaTermino(noticia_id=otra.id, termino_id=termino.id),
+        ]
+    )
+    db.commit()
+    id_borrada = noticia.id
+
+    respuesta = client.delete(f"/api/v1/news/{id_borrada}")
+
+    assert respuesta.status_code == 204
+    assert respuesta.content == b""
+    assert client.get(f"/api/v1/news/{id_borrada}").status_code == 404
+    assert client.get(f"/api/v1/news/{otra.id}").status_code == 200
+    assert [c.noticia_id for c in db.query(CoincidenciaTermino).all()] == [otra.id]
+
+
+def test_eliminar_noticia_inexistente_responde_404(client, db):
+    respuesta = client.delete("/api/v1/news/999999")
+    assert respuesta.status_code == 404
+    assert respuesta.json()["codigo"] == "NOTICIA_NO_ENCONTRADA"
+
+
+def test_eliminar_noticia_con_id_invalido_responde_400(client):
+    assert client.delete("/api/v1/news/0").status_code == 400
+

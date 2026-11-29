@@ -161,11 +161,10 @@ def actualizar_fuente_parcial(
 )
 def eliminar_fuente(fuente_id: int, db: Session = Depends(get_db)):
     """
-    Origina en HU-RSS-005.
-
-    Nota de diseño abierta (ver HU-RSS-005 y ADR-002, sección Consecuencias):
-    política de eliminación en cascada de noticias asociadas vs. desasociación
-    (soft delete) — pendiente de decisión del equipo antes de implementar.
+    Origina en HU-RSS-005-v2 (decisión de la PO del 2026-11-29, checklist de
+    validación punto 5): baja lógica de la fuente (activo = false, visible con
+    ?activo=false) y borrado de sus noticias. Desactivar con PATCH activo=false
+    (HU-RSS-004) solo pausa la captura y conserva las noticias.
     """
     try:
         eliminar_fuente_service(db, fuente_id)

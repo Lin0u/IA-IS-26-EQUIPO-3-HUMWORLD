@@ -10,8 +10,10 @@ from app.database import Base, get_db
 from app.exceptions import CanalNoticiasNotFoundError
 from app.main import app
 from app.models.canal import CanalNoticias
+from app.models.coincidencia_termino import CoincidenciaTermino
 from app.models.fuente import EstadoCircuitBreaker, FuenteRSS
 from app.models.noticia import Noticia
+from app.models.termino_diccionario import TerminoDiccionario
 from app.schemas.fuente import (
     FuenteRSS as FuenteRSSSchema,
     FuenteRSSCrear,
@@ -530,8 +532,8 @@ def test_servicio_elimina_logicamente_sin_borrar_fila(database_session):
     assert fuente.activo is False
 
 
-# HU-RSS-005 — Escenario: Eliminación exitosa (HTTP 204) que marca inactiva y conserva la noticia asociada
-def test_delete_fuente_marca_inactiva_y_conserva_noticia(client, database_session):
+# HU-RSS-005-v2 — Escenario: Eliminación exitosa (HTTP 204) que marca inactiva y borra sus noticias
+def test_delete_fuente_marca_inactiva_y_borra_sus_noticias(client, database_session):
     crear_fuente_registrada(database_session, 42, 1, "https://example.com/feed")
     noticia = Noticia(
         id=7,
@@ -549,9 +551,56 @@ def test_delete_fuente_marca_inactiva_y_conserva_noticia(client, database_sessio
     assert response.status_code == 204
     assert response.content == b""
     assert database_session.get(FuenteRSS, 42).activo is False
-    noticia_persistida = database_session.get(Noticia, 7)
-    assert noticia_persistida is not None
-    assert noticia_persistida.fuente_rss_id == 42
+    assert database_session.get(Noticia, 7) is None
+
+
+# HU-RSS-005-v2 — Escenario: solo se borran las noticias de la fuente eliminada, con sus coincidencias
+def test_delete_fuente_conserva_noticias_de_otras_fuentes(client, database_session):
+    crear_fuente_registrada(database_session, 42, 1, "https://example.com/feed")
+    crear_fuente_registrada(database_session, 43, 1, "https://example.com/otro")
+    termino = TerminoDiccionario(palabra="crisis", idioma="en", valor=-6)
+    database_session.add(termino)
+    database_session.flush()
+    for id_, fuente_id in ((7, 42), (8, 43)):
+        database_session.add(
+            Noticia(
+                id=id_,
+                fuente_rss_id=fuente_id,
+                identificador_item_rss=f"item-{id_}",
+                titulo=f"Noticia {id_}",
+                enlace_original=f"https://example.com/news/{id_}",
+                fecha_registro=datetime(2026, 9, 5, 12, 0, 0),
+            )
+        )
+        database_session.flush()
+        database_session.add(CoincidenciaTermino(noticia_id=id_, termino_id=termino.id))
+    database_session.commit()
+
+    assert client.delete("/api/v1/sources/42").status_code == 204
+
+    assert database_session.get(Noticia, 7) is None
+    assert database_session.get(Noticia, 8) is not None
+    restantes = database_session.query(CoincidenciaTermino).all()
+    assert [c.noticia_id for c in restantes] == [8]
+
+
+# HU-RSS-004 — Desactivar con PATCH solo pausa la captura: conserva las noticias
+def test_patch_desactivar_conserva_noticias(client, database_session):
+    crear_fuente_registrada(database_session, 42, 1, "https://example.com/feed")
+    database_session.add(
+        Noticia(
+            id=7,
+            fuente_rss_id=42,
+            identificador_item_rss="item-7",
+            titulo="Noticia",
+            enlace_original="https://example.com/news/7",
+            fecha_registro=datetime(2026, 9, 5, 12, 0, 0),
+        )
+    )
+    database_session.commit()
+
+    assert client.patch("/api/v1/sources/42", json={"activo": False}).status_code == 200
+    assert database_session.get(Noticia, 7) is not None
 
 
 # HU-RSS-005 — Escenario: Tras eliminar, el detalle responde 404 y desaparece del listado activo
