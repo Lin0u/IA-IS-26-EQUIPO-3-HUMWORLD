@@ -1,0 +1,510 @@
+{
+ "schema_version": 1,
+ "diagram_type": "class",
+ "meta": {
+  "title": "HumWorld — Diagrama de clases (modelo de datos)",
+  "locale": "es",
+  "output": "diagrama-clases.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/Lin0u/IA-IS-26-EQUIPO-3-HUMWORLD",
+   "provider": "github",
+   "link_mode": "web",
+   "revision": "2f9a343e2928c8cd3f17b56a16069702ca368415"
+  }
+ },
+ "layout": {
+  "mode": "grid",
+  "typeMaxW": 300
+ },
+ "types": [
+  {
+   "id": "canal",
+   "label": "CanalNoticias",
+   "kind": "class",
+   "sublabel": "Medio de comunicación (canales_noticias)",
+   "row": 0,
+   "col": 0,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "int PK",
+     "visibility": "public"
+    },
+    {
+     "name": "nombre",
+     "type": "str unique",
+     "visibility": "public"
+    },
+    {
+     "name": "continente",
+     "type": "str",
+     "visibility": "public"
+    },
+    {
+     "name": "pais",
+     "type": "str?",
+     "visibility": "public"
+    },
+    {
+     "name": "descripcion",
+     "type": "str?",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "src/app/models/canal.py",
+     "line": 17,
+     "end_line": 34
+    }
+   ]
+  },
+  {
+   "id": "fuente",
+   "label": "FuenteRSS",
+   "kind": "class",
+   "sublabel": "Feed RSS de sección (fuentes_rss)",
+   "row": 1,
+   "col": 0,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "int PK",
+     "visibility": "public"
+    },
+    {
+     "name": "canal_id",
+     "type": "int FK",
+     "visibility": "public"
+    },
+    {
+     "name": "url",
+     "type": "str",
+     "visibility": "public"
+    },
+    {
+     "name": "categoria_iptc",
+     "type": "str",
+     "visibility": "public"
+    },
+    {
+     "name": "activo",
+     "type": "bool",
+     "visibility": "public"
+    },
+    {
+     "name": "fecha_ultima_captura_exitosa",
+     "type": "date?",
+     "visibility": "public"
+    },
+    {
+     "name": "estado_circuit_breaker",
+     "type": "enum",
+     "visibility": "public"
+    },
+    {
+     "name": "fallos_consecutivos",
+     "type": "int",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "src/app/models/fuente.py",
+     "line": 32,
+     "end_line": 56
+    }
+   ]
+  },
+  {
+   "id": "estado_cb",
+   "label": "EstadoCircuitBreaker",
+   "kind": "enum",
+   "sublabel": "Circuit Breaker por fuente",
+   "row": 2,
+   "col": 0,
+   "attributes": [
+    {
+     "name": "CERRADO"
+    },
+    {
+     "name": "ABIERTO"
+    },
+    {
+     "name": "SEMI_ABIERTO"
+    }
+   ],
+   "sources": [
+    {
+     "path": "src/app/models/fuente.py",
+     "line": 24,
+     "end_line": 30
+    }
+   ]
+  },
+  {
+   "id": "noticia",
+   "label": "Noticia",
+   "kind": "class",
+   "sublabel": "Noticia capturada y su humor (noticias)",
+   "row": 1,
+   "col": 1,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "int PK",
+     "visibility": "public"
+    },
+    {
+     "name": "fuente_rss_id",
+     "type": "int FK",
+     "visibility": "public"
+    },
+    {
+     "name": "identificador_item_rss",
+     "type": "str",
+     "visibility": "public"
+    },
+    {
+     "name": "titulo",
+     "type": "str",
+     "visibility": "public"
+    },
+    {
+     "name": "fecha_registro",
+     "type": "datetime",
+     "visibility": "public"
+    },
+    {
+     "name": "categoria_iptc",
+     "type": "str?",
+     "visibility": "public"
+    },
+    {
+     "name": "valor_humor",
+     "type": "float?",
+     "visibility": "public"
+    },
+    {
+     "name": "metodo_calculo",
+     "type": "diccionario | ml",
+     "visibility": "public"
+    },
+    {
+     "name": "polarizacion_terminos",
+     "type": "float?",
+     "visibility": "public"
+    },
+    {
+     "name": "motivo_exclusion",
+     "type": "str?",
+     "visibility": "public"
+    },
+    {
+     "name": "modelo_sentimiento_id",
+     "type": "int FK?",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "src/app/models/noticia.py",
+     "line": 30,
+     "end_line": 86
+    }
+   ]
+  },
+  {
+   "id": "coincidencia",
+   "label": "CoincidenciaTermino",
+   "kind": "class",
+   "sublabel": "Término encontrado en la noticia (noticia_termino)",
+   "row": 2,
+   "col": 1,
+   "attributes": [
+    {
+     "name": "noticia_id",
+     "type": "int PK FK",
+     "visibility": "public"
+    },
+    {
+     "name": "termino_id",
+     "type": "int PK FK",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "src/app/models/coincidencia_termino.py",
+     "line": 19,
+     "end_line": 30
+    }
+   ]
+  },
+  {
+   "id": "termino",
+   "label": "TerminoDiccionario",
+   "kind": "class",
+   "sublabel": "Palabra con valor -10 a +10",
+   "row": 2,
+   "col": 2,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "int PK",
+     "visibility": "public"
+    },
+    {
+     "name": "palabra",
+     "type": "str",
+     "visibility": "public"
+    },
+    {
+     "name": "idioma",
+     "type": "es | en",
+     "visibility": "public"
+    },
+    {
+     "name": "valor",
+     "type": "int",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "src/app/models/termino_diccionario.py",
+     "line": 10,
+     "end_line": 29
+    }
+   ]
+  },
+  {
+   "id": "modelo",
+   "label": "ModeloSentimiento",
+   "kind": "class",
+   "sublabel": "Versión del modelo de ML (TF-IDF + Ridge)",
+   "row": 1,
+   "col": 2,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "int PK",
+     "visibility": "public"
+    },
+    {
+     "name": "version",
+     "type": "str",
+     "visibility": "public"
+    },
+    {
+     "name": "ruta_archivo",
+     "type": "str",
+     "visibility": "public"
+    },
+    {
+     "name": "mae_evaluacion",
+     "type": "float",
+     "visibility": "public"
+    },
+    {
+     "name": "mae_referencia",
+     "type": "float?",
+     "visibility": "public"
+    },
+    {
+     "name": "cantidad_noticias",
+     "type": "int?",
+     "visibility": "public"
+    },
+    {
+     "name": "activo",
+     "type": "bool",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "src/app/models/modelo_sentimiento.py",
+     "line": 18,
+     "end_line": 33
+    }
+   ]
+  },
+  {
+   "id": "exclusion",
+   "label": "PalabraExclusion",
+   "kind": "class",
+   "sublabel": "Excluye la noticia del humor",
+   "row": 0,
+   "col": 2,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "int PK",
+     "visibility": "public"
+    },
+    {
+     "name": "palabra",
+     "type": "str unique",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "src/app/models/palabra_exclusion.py",
+     "line": 18,
+     "end_line": 22
+    }
+   ]
+  },
+  {
+   "id": "config",
+   "label": "Configuracion",
+   "kind": "class",
+   "sublabel": "Parámetros clave-valor",
+   "row": 0,
+   "col": 1,
+   "attributes": [
+    {
+     "name": "clave",
+     "type": "str PK",
+     "visibility": "public"
+    },
+    {
+     "name": "valor",
+     "type": "int",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "src/app/models/configuracion.py",
+     "line": 9,
+     "end_line": 19
+    }
+   ]
+  },
+  {
+   "id": "ejecucion",
+   "label": "EjecucionCaptura",
+   "kind": "class",
+   "sublabel": "Historial de capturas",
+   "row": 3,
+   "col": 0,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "int PK",
+     "visibility": "public"
+    },
+    {
+     "name": "origen",
+     "type": "automatica | manual",
+     "visibility": "public"
+    },
+    {
+     "name": "fecha_inicio",
+     "type": "datetime",
+     "visibility": "public"
+    },
+    {
+     "name": "fecha_fin",
+     "type": "datetime",
+     "visibility": "public"
+    },
+    {
+     "name": "fuentes_consultadas",
+     "type": "int",
+     "visibility": "public"
+    },
+    {
+     "name": "fuentes_con_error",
+     "type": "int",
+     "visibility": "public"
+    },
+    {
+     "name": "noticias_nuevas",
+     "type": "int",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "src/app/models/ejecucion_captura.py",
+     "line": 18,
+     "end_line": 27
+    }
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "id": "canal_fuentes",
+   "from": "canal",
+   "to": "fuente",
+   "kind": "composition",
+   "label": "1 — 0..*"
+  },
+  {
+   "id": "fuente_noticias",
+   "from": "fuente",
+   "to": "noticia",
+   "kind": "composition",
+   "label": "1 — 0..*"
+  },
+  {
+   "id": "fuente_estado",
+   "from": "fuente",
+   "to": "estado_cb",
+   "kind": "dependency",
+   "label": "usa"
+  },
+  {
+   "id": "noticia_coinc",
+   "from": "noticia",
+   "to": "coincidencia",
+   "kind": "composition",
+   "label": "1 — 0..*"
+  },
+  {
+   "id": "termino_coinc",
+   "from": "coincidencia",
+   "to": "termino",
+   "kind": "association",
+   "label": "referencia"
+  },
+  {
+   "id": "modelo_noticia",
+   "from": "modelo",
+   "to": "noticia",
+   "kind": "aggregation",
+   "label": "calculó 0..1 — 0..*"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Composición",
+   "items": [
+    "Un canal agrupa sus fuentes (ADR-002).",
+    "Eliminar una fuente borra sus noticias (HU-RSS-005-v2).",
+    "Las coincidencias viven con su noticia (HU-SENT-008)."
+   ]
+  },
+  {
+   "dot": "violet",
+   "title": "Agregación",
+   "items": [
+    "Una noticia calculada con ML guarda la versión del modelo; si el modelo se borra, queda en NULL."
+   ]
+  },
+  {
+   "dot": "slate",
+   "title": "Sin relaciones persistidas",
+   "items": [
+    "Configuracion, PalabraExclusion y EjecucionCaptura son tablas independientes."
+   ]
+  }
+ ]
+}

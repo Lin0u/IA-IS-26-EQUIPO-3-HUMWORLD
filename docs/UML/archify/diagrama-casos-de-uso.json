@@ -1,0 +1,372 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "HumWorld — Diagrama de casos de uso",
+  "locale": "es",
+  "output": "diagrama-casos-de-uso.html",
+  "quality_profile": "showcase",
+  "legend": {
+   "mode": "auto",
+   "entries": {
+    "external": {
+     "label": "Actor"
+    },
+    "backend": {
+     "label": "Caso de uso (RSS, sentimiento, administración)"
+    },
+    "frontend": {
+     "label": "Caso de uso de consulta (dashboards)"
+    }
+   }
+  }
+ },
+ "layout": {
+  "mode": "grid",
+  "cols": 5,
+  "cellW": 190,
+  "cellH": 56,
+  "gapX": 56,
+  "gapY": 30
+ },
+ "components": [
+  {
+   "id": "admin",
+   "type": "external",
+   "label": "Administrador",
+   "sublabel": "panel de Administración",
+   "icon": "person",
+   "row": 3,
+   "col": 0,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "analista",
+   "type": "external",
+   "label": "Analista / usuario",
+   "sublabel": "vistas de consulta",
+   "icon": "person",
+   "row": 1,
+   "col": 4,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "sistema",
+   "type": "external",
+   "label": "Sistema HumWorld",
+   "sublabel": "procesos automáticos",
+   "icon": "clock",
+   "row": 7,
+   "col": 2,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "fuentes",
+   "type": "backend",
+   "label": "Gestionar fuentes",
+   "sublabel": "y canales · HU-RSS-001 a 005-v2",
+   "icon": "none",
+   "row": 0,
+   "col": 1,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "captura_m",
+   "type": "backend",
+   "label": "Capturar manualmente",
+   "sublabel": "HU-RSS-008",
+   "icon": "none",
+   "row": 1,
+   "col": 1,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "historial",
+   "type": "backend",
+   "label": "Ver historial de capturas",
+   "sublabel": "HU-RSS-011",
+   "icon": "none",
+   "row": 2,
+   "col": 1,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "captura_a",
+   "type": "backend",
+   "label": "Captura automática",
+   "sublabel": "HU-RSS-006-v2",
+   "icon": "none",
+   "row": 5,
+   "col": 3,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "seed",
+   "type": "backend",
+   "label": "Carga inicial de fuentes",
+   "sublabel": "HU-RSS-009-v2",
+   "icon": "none",
+   "row": 6,
+   "col": 3,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "dicc",
+   "type": "backend",
+   "label": "Gestionar diccionario",
+   "sublabel": "y exclusiones · HU-SENT-001-v3, 009",
+   "icon": "none",
+   "row": 3,
+   "col": 1,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "entrenar",
+   "type": "backend",
+   "label": "Entrenar y probar modelo",
+   "sublabel": "HU-SENT-006-v3, 010",
+   "icon": "none",
+   "row": 4,
+   "col": 1,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "humor",
+   "type": "backend",
+   "label": "Calcular humor",
+   "sublabel": "de cada noticia · HU-SENT-002-v5",
+   "icon": "none",
+   "row": 2,
+   "col": 2,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "analizar",
+   "type": "backend",
+   "label": "Analizar un texto",
+   "sublabel": "HU-SENT-005-v2",
+   "icon": "none",
+   "row": 3,
+   "col": 3,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "mapa",
+   "type": "frontend",
+   "label": "Ver mapa de humor",
+   "sublabel": "HU-DASH-001-v4",
+   "icon": "none",
+   "row": 0,
+   "col": 3,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "noticias",
+   "type": "frontend",
+   "label": "Ver noticias influyentes",
+   "sublabel": "HU-DASH-002-v4",
+   "icon": "none",
+   "row": 1,
+   "col": 3,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "nube",
+   "type": "frontend",
+   "label": "Ver nube de palabras",
+   "sublabel": "HU-DASH-003-v2",
+   "icon": "none",
+   "row": 2,
+   "col": 3,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "config",
+   "type": "backend",
+   "label": "Configurar parámetros",
+   "sublabel": "HU-ADMIN-001-v2",
+   "icon": "none",
+   "row": 5,
+   "col": 1,
+   "size": [
+    190,
+    56
+   ]
+  },
+  {
+   "id": "purgar",
+   "type": "backend",
+   "label": "Purgar o borrar noticias",
+   "sublabel": "HU-ADMIN-002, 003, 005",
+   "icon": "none",
+   "row": 6,
+   "col": 1,
+   "size": [
+    190,
+    56
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "Sistema HumWorld",
+   "wraps": [
+    "fuentes",
+    "captura_m",
+    "historial",
+    "captura_a",
+    "seed",
+    "dicc",
+    "entrenar",
+    "humor",
+    "analizar",
+    "mapa",
+    "noticias",
+    "nube",
+    "config",
+    "purgar"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "from": "admin",
+   "to": "fuentes"
+  },
+  {
+   "from": "admin",
+   "to": "captura_m"
+  },
+  {
+   "from": "admin",
+   "to": "historial"
+  },
+  {
+   "from": "admin",
+   "to": "dicc"
+  },
+  {
+   "from": "admin",
+   "to": "entrenar"
+  },
+  {
+   "from": "admin",
+   "to": "config"
+  },
+  {
+   "from": "admin",
+   "to": "purgar"
+  },
+  {
+   "from": "analista",
+   "to": "mapa"
+  },
+  {
+   "from": "analista",
+   "to": "noticias"
+  },
+  {
+   "from": "analista",
+   "to": "nube"
+  },
+  {
+   "from": "analista",
+   "to": "analizar"
+  },
+  {
+   "from": "sistema",
+   "to": "captura_a"
+  },
+  {
+   "from": "sistema",
+   "to": "seed"
+  },
+  {
+   "from": "sistema",
+   "to": "purgar"
+  },
+  {
+   "from": "captura_m",
+   "to": "humor",
+   "label": "«include»",
+   "variant": "dashed"
+  },
+  {
+   "from": "captura_a",
+   "to": "humor",
+   "label": "«include»",
+   "variant": "dashed"
+  },
+  {
+   "from": "entrenar",
+   "to": "humor",
+   "label": "recalcula",
+   "variant": "dashed"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Lectura",
+   "items": [
+    "Línea continua: el actor inicia el caso de uso.",
+    "«include»: la captura, manual o automática, siempre calcula el humor de las noticias nuevas.",
+    "Entrenar un modelo recalcula las noticias que decide el ML."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Cálculo de humor",
+   "items": [
+    "Diccionario desde el mínimo de términos; bajo el mínimo, el modelo de ML (HU-SENT-002-v5).",
+    "Analizar un texto usa siempre el diccionario."
+   ]
+  }
+ ]
+}

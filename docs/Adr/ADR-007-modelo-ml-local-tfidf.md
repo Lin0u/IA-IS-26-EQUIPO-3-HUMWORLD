@@ -173,8 +173,8 @@ Con un modelo activo, HU-SENT-002-v3 calcula por ML **todas** las noticias no ex
 
 ## Historias de usuario relacionadas
 
-- **HU-SENT-006-v2:** entrenamiento y versionado del modelo de ML (reemplaza a HU-SENT-006).
-- **HU-SENT-002-v4:** cálculo híbrido de humor (reemplaza a HU-SENT-002-v3).
+- **HU-SENT-006-v3:** entrenamiento y versionado del modelo de ML, con recálculo inmediato de las noticias que decide el modelo (reemplaza a HU-SENT-006-v2, que reemplazó a HU-SENT-006).
+- **HU-SENT-002-v5:** cálculo híbrido de humor; el modelo solo completa las noticias bajo el mínimo de términos (reemplaza a HU-SENT-002-v4).
 - **HU-SENT-007-v4:** método de diccionario. Es la fuente de las etiquetas de entrenamiento y la referencia del MAE. No cambia.
 - **HU-SENT-003:** persistencia de `metodo_calculo` y `modelo_sentimiento_id`. No cambia.
 - **HU-SENT-010:** visualización y prueba del modelo activo en el panel.
@@ -193,3 +193,4 @@ Con un modelo activo, HU-SENT-002-v3 calcula por ML **todas** las noticias no ex
 | v1.3 | 2026-11-28 | Se registra la ratificación formal del ADR-007 por el equipo. |
 | v1.4 | 2026-11-28 | Se marcan como ratificados los hiperparámetros, `Ridge(alpha=1.0)` y timeout local de 3 segundos incluidos en la decisión. |
 | v1.5 | 2026-11-29 | Se registra la decisión de la PO sobre el riesgo de producto: opción (c), el modelo solo completa las noticias bajo el mínimo de términos (HU-SENT-002-v5). Sin cambios en la Decisión de arquitectura. |
+| v1.6 | 2026-11-29 | Editorial (checklist de verificación técnica, punto 15): las historias relacionadas pasan a las versiones vigentes HU-SENT-006-v3 y HU-SENT-002-v5. Sin cambios en la decisión. |

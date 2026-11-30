@@ -1,3 +1,5 @@
+> **Nota (2026-11-29): change superado por HU-RSS-005-v2.** Este change se conserva como registro de lo que se especificó e implementó en su momento. Por decisión de la PO del 2026-11-29 (checklist de validación funcional, punto 5), `DELETE /api/v1/sources/{id}` mantiene la baja lógica de la fuente pero ahora **borra sus noticias** y las coincidencias de esas noticias, y la relación `FuenteRSS` → `Noticia` pasa a ser composición. Ver `docs/Backlog/HU-RSS-captura.md` (HU-RSS-005-v2), `docs/UML/diagrama-clases.md` y `contrato-canales-fuentes-rss.openapi.yaml` v1.10.0.
+
 ## Why
 
 Las `FuenteRSS` que ya no deben capturarse necesitan retirarse de la configuración operativa sin perder las `Noticia` históricas que dependen de ellas. Una eliminación lógica permite detener su uso futuro, conservar trazabilidad y evitar conflictos con la FK no nula entre `Noticia` y `FuenteRSS`.
