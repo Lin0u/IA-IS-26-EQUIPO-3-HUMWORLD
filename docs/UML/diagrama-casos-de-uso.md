@@ -17,6 +17,13 @@
 
 ## Diagrama
 
+![Diagrama de casos de uso de HumWorld (Archify)](archify/diagrama-casos-de-uso.svg)
+
+**Versión interactiva:** [`archify/diagrama-casos-de-uso.html`](archify/diagrama-casos-de-uso.html). Ábrela en el navegador: permite acercar, cambiar a tema oscuro, ver la explicación de cada elemento y, en clases y componentes, saltar al código fuente de GitHub.
+
+<details>
+<summary>Versión en Mermaid (texto, se conserva para revisar cambios en los PR)</summary>
+
 ```mermaid
 flowchart LR
     Admin["🧑 Administrador\ndel sistema"]
@@ -100,6 +107,8 @@ flowchart LR
     UCD1 -. "usa" .-> UCS4
 ```
 
+</details>
+
 ## Notas de diseño
 
 - **Captura reutilizada (`«include»`):** la captura manual (HU-RSS-008) y el cron automático (HU-RSS-006) comparten el mismo procedimiento de captura y deduplicación (`UCcapt`), implementado en `captura_service.py`.
@@ -119,3 +128,4 @@ flowchart LR
 | v2.2 | 2026-11-04 | Se actualizan a HU-SENT-005-v2 y HU-DASH-002-v3 (explicación del valor de humor). Sin casos de uso nuevos. |
 | v2.3 | 2026-11-28 | Actualiza las referencias del modelo de ML, cálculo híbrido y mapa a las historias vigentes HU-SENT-006-v2, HU-SENT-002-v4, HU-DASH-001-v4 y HU-SENT-007-v4. |
 | v2.4 | 2026-11-29 | Checklist de verificación técnica (puntos 3 y 15): referencias a las historias vigentes (HU-RSS-005-v2, HU-SENT-001-v3, HU-SENT-002-v5, HU-SENT-006-v3, HU-DASH-002-v4) y nuevos casos de uso del Administrador: eliminar una noticia (HU-ADMIN-005), historial de capturas (HU-RSS-011), lista de exclusión (HU-SENT-009) y ver y probar el modelo (HU-SENT-010). El ML pasa a extender el cálculo solo bajo el mínimo de términos. |
+| Archify | 2026-11-29 | Decisión de la PO: el diagrama se genera con la skill Archify (tt-a1i/archify, licencia Apache-2.0) en `docs/UML/archify/diagrama-casos-de-uso.svg` (imagen) y `.html` (interactivo), a partir de `diagrama-casos-de-uso.json`. El Mermaid queda como versión de texto. |

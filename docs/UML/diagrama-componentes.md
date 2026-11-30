@@ -9,6 +9,13 @@
 
 ## Diagrama
 
+![Diagrama de componentes de HumWorld (Archify)](archify/diagrama-componentes.svg)
+
+**Versión interactiva:** [`archify/diagrama-componentes.html`](archify/diagrama-componentes.html). Ábrela en el navegador: permite acercar, cambiar a tema oscuro, ver la explicación de cada elemento y, en clases y componentes, saltar al código fuente de GitHub.
+
+<details>
+<summary>Versión en Mermaid (texto, se conserva para revisar cambios en los PR)</summary>
+
 ```mermaid
 flowchart TB
     subgraph FE["Frontend — SPA React (frontend/src/, ADR-005)"]
@@ -153,6 +160,8 @@ flowchart TB
     Sconfig -. "reprograma" .-> Jcaptura
 ```
 
+</details>
+
 ## Reglas de dependencia (separación de capas de `docs/architecture.md`)
 
 - Los routers validan la entrada (Pydantic, según los contratos de `docs/Contratos/`) y delegan a Servicios. No acceden a MySQL ni a servicios externos.
@@ -179,3 +188,4 @@ Todos los nombres de fichero de este diagrama existen en el repositorio: routers
 | v1.3 | 2026-11-17 | ADR-007: se retiran `embeddings_service.py` y el servicio externo Google Gemini Embedding; el modelo de ML es local (TF-IDF + Ridge). |
 | v1.4 | 2026-11-28 | Actualiza el globo D3 y las referencias vigentes al cálculo híbrido a HU-SENT-002-v4. |
 | v1.5 | 2026-11-29 | Checklist de verificación técnica (puntos 3 y 15): se agregan `exclusions.py`, `exclusion_service.py`, `palabras_exclusion.py` (HU-SENT-009), `ejecucion_captura_service.py` y `ejecuciones_captura.py` (HU-RSS-011); el ML calcula solo bajo el mínimo de términos (HU-SENT-002-v5) y el entrenamiento adelanta el barrido (HU-SENT-006-v3). |
+| Archify | 2026-11-29 | Decisión de la PO: el diagrama se genera con la skill Archify (tt-a1i/archify, licencia Apache-2.0) en `docs/UML/archify/diagrama-componentes.svg` (imagen) y `.html` (interactivo), a partir de `diagrama-componentes.json`. El Mermaid queda como versión de texto. |

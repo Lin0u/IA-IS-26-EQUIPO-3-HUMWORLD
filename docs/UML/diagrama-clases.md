@@ -10,6 +10,13 @@
 
 ## Diagrama
 
+![Diagrama de clases de HumWorld (Archify)](archify/diagrama-clases.svg)
+
+**Versión interactiva:** [`archify/diagrama-clases.html`](archify/diagrama-clases.html). Ábrela en el navegador: permite acercar, cambiar a tema oscuro, ver la explicación de cada elemento y, en clases y componentes, saltar al código fuente de GitHub.
+
+<details>
+<summary>Versión en Mermaid (texto, se conserva para revisar cambios en los PR)</summary>
+
 ```mermaid
 classDiagram
     class CanalNoticias {
@@ -110,6 +117,8 @@ classDiagram
     ModeloSentimiento "0..1" o-- "0..*" Noticia : calculó (agregación)
 ```
 
+</details>
+
 ## Entidades por épica
 
 - **EPIC-RSS:** `CanalNoticias`, `FuenteRSS` (con el enum `EstadoCircuitBreaker`), `Noticia` (campos base de captura) y `EjecucionCaptura` (historial de capturas, HU-RSS-011; entidad independiente, sin relaciones persistidas).
@@ -160,3 +169,4 @@ classDiagram
 | v2.0 | 2026-10-29 | Consolidación en el modelo del sistema completo (rol Documentación): se integran las entidades de EPIC-SENT (TerminoDiccionario, CoincidenciaTermino, ModeloSentimiento y la extensión de Noticia) antes en `diagrama-clases-sentimiento.md`, y se agrega `Configuracion` (EPIC-ADMIN). Fiel al código y las migraciones. Reemplaza y absorbe a `diagrama-clases-sentimiento.md`. |
 | v2.1 | 2026-11-11 | Se agrega `PalabraExclusion` (HU-SENT-009) y el atributo `Noticia.motivo_exclusion` (HU-SENT-007-v4, HU-SENT-009). |
 | v2.2 | 2026-11-28 | Agrega `cantidad_noticias` y `mae_referencia` a `ModeloSentimiento` (HU-SENT-010) y sincroniza referencias activas a HU-SENT-002-v4, HU-SENT-006-v2 y HU-SENT-007-v4. |
+| Archify | 2026-11-29 | Decisión de la PO: el diagrama se genera con la skill Archify (tt-a1i/archify, licencia Apache-2.0) en `docs/UML/archify/diagrama-clases.svg` (imagen) y `.html` (interactivo), a partir de `diagrama-clases.json`. El Mermaid queda como versión de texto. |
