@@ -82,7 +82,7 @@ El corpus mezcla español e inglés en un solo vocabulario. No se separan modelo
 
 ### 4. Compatibilidad con modelos anteriores
 
-Un registro de `modelos_sentimiento` cuya representación **no** sea TF-IDF (cualquier modelo entrenado con embeddings de Gemini) **no se carga**: el proveedor devuelve `None` y el cálculo usa el diccionario, con un aviso en el log. A la fecha no existe ningún modelo activo, así que el caso es preventivo.
+Un registro de `modelos_sentimiento` cuya representación **no** sea TF-IDF (cualquier modelo entrenado con embeddings de Gemini) **no se carga**: el proveedor devuelve `None` y el cálculo usa solo el diccionario (las noticias bajo el mínimo quedan sin humor), con un aviso en el log. Cuando se escribió este punto no existía ningún modelo activo, así que el caso era preventivo.
 
 ### 5. Patrones de resiliencia (reemplaza ADR-004, punto 7)
 
@@ -91,7 +91,7 @@ Conforme a la sección 13 de las instrucciones, se reevalúan los 4 patrones:
 | Patrón | ¿Aplica? | Motivo |
 |---|---|---|
 | Timeout explícito | **Sí, se conserva** (3 s, ratificado el 2026-11-28) | Ya no protege de un servicio externo, sino de una predicción local anómala (por ejemplo, un `.joblib` corrupto o un texto desmedido). Es el timeout que ya existe en `sentimiento_service._predecir_con_timeout`. Los escenarios de timeout de HU-SENT-002 siguen siendo válidos. |
-| Retry con backoff | **No** | No hay fallos transitorios de red que reintentar: una predicción local que falla volverá a fallar igual. El fallback a diccionario ya cubre el caso. |
+| Retry con backoff | **No** | No hay fallos transitorios de red que reintentar: una predicción local que falla volverá a fallar igual. Si falla, la noticia queda sin humor (HU-SENT-002-v5). |
 | Circuit Breaker | **No** | Existía para no saturar Gemini con llamadas que iban a fallar. Sin servicio externo, no hay nada que proteger. |
 | Bulkhead | **No** | Igual que en ADR-004: no hay integraciones externas compitiendo por recursos. |
 
@@ -194,3 +194,4 @@ Con un modelo activo, HU-SENT-002-v3 calcula por ML **todas** las noticias no ex
 | v1.4 | 2026-11-28 | Se marcan como ratificados los hiperparámetros, `Ridge(alpha=1.0)` y timeout local de 3 segundos incluidos en la decisión. |
 | v1.5 | 2026-11-29 | Se registra la decisión de la PO sobre el riesgo de producto: opción (c), el modelo solo completa las noticias bajo el mínimo de términos (HU-SENT-002-v5). Sin cambios en la Decisión de arquitectura. |
 | v1.6 | 2026-11-29 | Editorial (checklist de verificación técnica, punto 15): las historias relacionadas pasan a las versiones vigentes HU-SENT-006-v3 y HU-SENT-002-v5. Sin cambios en la decisión. |
+| v1.7 | 2026-11-30 | Revisión de los ADR: el Retry y la compatibilidad con modelos anteriores ya no mencionan un *fallback* a diccionario; con HU-SENT-002-v5, si el modelo falla o no carga, las noticias bajo el mínimo quedan sin humor. Sin cambios en la decisión. |

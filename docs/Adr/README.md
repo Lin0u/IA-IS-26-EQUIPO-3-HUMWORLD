@@ -7,7 +7,7 @@
 | ID | Título | Estado | Fecha | Responsables | Historias relacionadas |
 |---|---|---|---|---|---|
 | [ADR-001](ADR-001-framework-api-backend.md) | Framework de la API backend (FastAPI) | Aceptado | 2026-08-19 | Equipo 3 | HU-RSS-001 a HU-RSS-010 |
-| [ADR-002](ADR-002-relacion-composicion-canal-fuente.md) | Relación de composición entre `CanalNoticias` y `FuenteRSS` | Aceptado | 2026-08-19 | Equipo 3 | HU-RSS-001 a HU-RSS-004, HU-RSS-005-v2, HU-RSS-010 |
+| [ADR-002](ADR-002-relacion-composicion-canal-fuente.md) | Arquitectura del módulo de Captura RSS (composición Canal–Fuente–Noticia, captura programada y resiliencia) | Aceptado | 2026-08-19 | Equipo 3 | HU-RSS-001 a HU-RSS-004, HU-RSS-005-v2, HU-RSS-006-v2 a HU-RSS-008, HU-RSS-009-v2 a HU-RSS-011 |
 | [ADR-003](ADR-003-eleccion-algoritmo-agregacion-sentimiento.md) | Algoritmo de agregación de sentimiento (promedio simple, polarización, lematización y reglas de relevancia) | Aceptado | 2026-09-28 | Equipo 3 (PO y arquitectura) | HU-SENT-002-v5, HU-SENT-003, HU-SENT-005-v2, HU-SENT-007-v4, HU-SENT-009 |
 | [ADR-004](ADR-004-arquitectura-modelo-ml-sentimiento.md) | Arquitectura original del modelo de ML (Gemini Embedding + Ridge; parcialmente reemplazada por ADR-007) | Deprecado parcialmente (puntos 1, 2 y 7; ver ADR-007) | 2026-09-28 | Equipo 3 (PO y arquitectura) | HU-SENT-002-v3 (histórica), HU-SENT-006-v2 |
 | [ADR-005](ADR-005-stack-frontend-dashboards.md) | Stack del frontend (React, Vite, Chart.js; mapa original Leaflet, reemplazado por D3 en ADR-006) | Aceptado | 2026-10-03 | Equipo 3 (PO y frontend) | HU-DASH-001-v4, HU-DASH-002-v4, HU-DASH-003-v2, HU-DASH-004-v2, HU-ADMIN-004 |
@@ -45,3 +45,4 @@
 | v1.5 | 2026-11-28 | Actualiza historias vigentes relacionadas con ADR-003 y aclara en el índice las sustituciones parciales de ADR-004 y ADR-005 por ADR-007 y ADR-006. |
 | v1.6 | 2026-11-28 | Registra como aceptados los ADR-003, ADR-005, ADR-006 y ADR-007, ratificados por el equipo. |
 | v1.1 | 2026-11-29 | Checklist de verificación técnica (punto 15): la columna de historias relacionadas pasa a las versiones vigentes (HU-SENT-002-v5, HU-SENT-006-v3, HU-DASH-001-v4, HU-DASH-002-v4, HU-RSS-005-v2). |
+| v1.2 | 2026-11-30 | Revisión de los ADR: ADR-002 (v2.0) recupera la arquitectura de captura y resiliencia que citan el código y `architecture.md`; ADR-001, ADR-003, ADR-005 y ADR-007 sincronizados con las historias vigentes. |
