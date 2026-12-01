@@ -185,7 +185,7 @@ El stack decidido en este ADR está implementado en el código. El mapa elegido 
 
 ## Historias de usuario relacionadas
 
-HU-DASH-001-v3, HU-DASH-002-v2, HU-DASH-003-v2 *(ver `HU-DASH-dashboards.md`)*; HU-SENT-004 *(endpoint que consume el mapa)*; HU-SENT-001 y HU-SENT-008 *(diccionario y coincidencias término–noticia persistidas, origen de la nube de palabras)*; HU-RSS-009-v2 *(carga inicial de fuentes, que fija la lista de continentes)*; HU-ADMIN-004 *(panel de administración unificado, que reutilizará este stack)*.
+HU-DASH-001-v4, HU-DASH-002-v4, HU-DASH-003-v2, HU-DASH-004-v2, HU-DASH-005-v3 y HU-ADMIN-004 *(versiones vigentes; ver `HU-DASH-dashboards.md` y `HU-ADMIN-administracion.md`)*; HU-SENT-004 *(endpoint que consume el mapa)*; HU-SENT-001 y HU-SENT-008 *(diccionario y coincidencias término–noticia persistidas, origen de la nube de palabras)*; HU-RSS-009-v2 *(carga inicial de fuentes, que fija la lista de continentes)*; HU-ADMIN-004 *(panel de administración unificado, que reutilizará este stack)*.
 
 ---
 
@@ -201,3 +201,4 @@ HU-DASH-001-v3, HU-DASH-002-v2, HU-DASH-003-v2 *(ver `HU-DASH-dashboards.md`)*; 
 | v1.5 | 2026-10-29 | Se agrega la sección "Implementación (2026-10)" (rol Documentación), que registra que el stack está implementado (Chart.js en uso, Vitest, CORS, job `test-frontend`, contrato de `/news`). Se actualizan las referencias a las historias vigentes (HU-DASH-002-v2, HU-RSS-009-v2) en el texto vivo y se corrige el defecto editorial "Renumerado de ADR-005 a ADR-005" en la fila v1.1. Sin cambios en la Decisión, las Alternativas ni el Estado. |
 | v1.6 | 2026-11-28 | Sincroniza la nota de implementación con ADR-006 (globo D3), el uso actual de SonarQube y el estado de Docker; conserva el historial de la decisión original Leaflet. |
 | v1.7 | 2026-11-28 | Se registra la ratificación formal del ADR-005 por el equipo; incluye la selección de Vitest + Testing Library. |
+| v1.7 | 2026-11-30 | Revisión de los ADR: las historias relacionadas pasan a las versiones vigentes (HU-DASH-001-v4, HU-DASH-002-v4, HU-DASH-004-v2, HU-DASH-005-v3, HU-ADMIN-004). Las referencias a HU-DASH-001-v3 dentro de la Decisión se conservan como registro de la decisión original. |

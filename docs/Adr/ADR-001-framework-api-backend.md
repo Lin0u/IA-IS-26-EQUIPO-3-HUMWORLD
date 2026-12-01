@@ -5,11 +5,11 @@
 - Responsables: Equipo 3 (HumWorld)
 - Relacionado con: PDF de especificaciones, sección 6.2 (framework sugerido); instrucciones del proyecto, secciones 6, 7, 8, 12 y 14; HU-RSS-001 a HU-RSS-010
 
-## Problema, elemento de arquitectura sobre el que decidir
+## Contexto
 
 El sistema requiere una API REST con documentación OpenAPI/Swagger trazable, cobertura de pruebas ≥80% mockeando llamadas externas, y consumo concurrente de múltiples fuentes RSS externas potencialmente lentas o inestables. El equipo debe elegir el framework web de backend dentro del plazo fijo del curso (verificación formal el 2 de noviembre), usando MySQL como motor relacional ya impuesto por las instrucciones del proyecto. El PDF sugiere, sin obligar, dos familias: Python (FastAPI o Django) o Node.js (Express).
 
-## Opciones consideradas
+## Alternativas consideradas
 
 ### Opción A: FastAPI (Python)
 Framework ASGI con soporte async/await de primera clase, generación automática de OpenAPI a partir de tipado y modelos Pydantic, y superficie de API reducida.
@@ -35,11 +35,24 @@ FastAPI es la única opción que cubre de forma nativa y cohesionada los tres re
 ## Consecuencias
 
 ### Positivas
-Documentación OpenAPI siempre sincronizada con el código; soporte async nativo para los patrones de resiliencia del módulo de captura (ver `docs/architecture.md`, sección 8 — regla de resiliencia obligatoria en llamadas a fuentes RSS); menor código repetitivo en los endpoints CRUD.
+Documentación OpenAPI siempre sincronizada con el código; soporte async nativo para los patrones de resiliencia del módulo de captura (ver `docs/architecture.md`, sección 9, y ADR-002, sección 3: resiliencia obligatoria en las llamadas a fuentes RSS); menor código repetitivo en los endpoints CRUD.
 
 ### Negativas y deuda aceptada
 El equipo debe tener o adquirir familiaridad con Python y programación asíncrona; si el perfil real del equipo resultara más orientado a JavaScript/TypeScript, este ADR debería revisarse. La elección de framework determina en cascada herramientas del ecosistema (ORM, validación, cliente HTTP, testing), que no se documentan como decisiones arquitectónicas independientes por ser consecuencia directa de esta elección y no tener alternativas realmente comparadas.
 
+## Historias de usuario relacionadas
+
+Transversal al backend: todas las historias con API REST. Se decidió al implementar HU-RSS-001 a HU-RSS-010 (Sprint 1).
+
 ## Trazabilidad y sincronización
 
-docs/architecture.md (estilo del backend); openspec/config.yaml; scaffolding de routers, modelos y esquemas de HU-RSS-001 a HU-RSS-010.
+`docs/architecture.md` (secciones 2 y 3); `openspec/config.yaml`; routers, modelos y esquemas de `src/app/`; Swagger en `/api/docs`.
+
+**Implementación:** se confirma con FastAPI, SQLAlchemy 2, Alembic, PyMySQL, `httpx`, `feedparser` y `pytest`; el plazo del 2 de noviembre era el de la verificación formal del Sprint 1.
+
+## Tabla de control de versiones
+
+| Versión | Fecha | Motivo del cambio |
+|---|---|---|
+| v1.0 | 2026-08-19 | Creación y aceptación. |
+| v1.1 | 2026-11-30 | Revisión de los ADR: secciones con los nombres de la estructura fija (Contexto, Alternativas consideradas, Historias de usuario relacionadas), referencia a la resiliencia corregida (`architecture.md` §9 y ADR-002 §3; antes citaba la sección 8) y nota de implementación. Sin cambios en la decisión. |
